@@ -128,7 +128,7 @@ Find the current lifecycle stage and prepare a fresh-context prompt while preser
 | Skill | Codex | Claude Code | Use for |
 | --- | --- | --- | --- |
 | [Navigator](skills/ht-next/SKILL.md) | `$ht-next` | `/ht-next` | Read-only stage assessment, evidence, next command and gates |
-| [Handoff](skills/ht-handoff/SKILL.md) | `$ht-handoff` | `/ht-handoff` | One self-contained prompt for review, remediation or continuation |
+| [Handoff](skills/ht-handoff/SKILL.md) | `$ht-handoff` | `/ht-handoff` | One self-contained prompt for a named task or the next step from the navigator. Asks at a human gate or when the task is unclear. |
 
 - **Inputs:** The intended work, checkout, governing sources, relevant PR and review evidence, and existing creator authorization.
 - **Outputs:** A source-backed stage and next command, or a copyable prompt pinned to current evidence and authority.
