@@ -55,3 +55,15 @@ implemented.
 - Use a floating **Create habit** action on a populated Overview with a screen-reader label. Non-Daily
   cards show the date range and explicit end date and time. A failed create offers **Retry** with the draft intact.
 - Final copy and localization remain draft (HANDOFF.md § 8).
+
+## Record progress (Increment 2)
+
+Approved by the project creator on 2026-12-02 with the [Increment 2 plan](../../implementation/increment-2-plan.md),
+which owns the full decision table.
+
+- Record progress is a modal bottom sheet over a visible Overview. Swipe, outside tap, Back and Close share the
+  unsaved-changes check.
+- When the period has ended, the sheet shows a banner, the final result and the retained total as read-only text.
+- The green tokens above apply; dynamic colour stays off.
+- Reference render of S4, S56 and S61, light and dark: [image](../exports/m3-mockup-record-progress.png),
+  [source](../exports/m3-mockup-record-progress.html). It is an interpretation, not a pixel specification.
