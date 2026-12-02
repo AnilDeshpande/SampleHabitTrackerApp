@@ -1,6 +1,8 @@
 package com.codetutor.samplehabittrackerapp.domain.repository
 
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.Occurrence
+import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputErrors
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import java.time.Instant
@@ -26,6 +28,14 @@ sealed interface CreateHabitResult {
 
     /** An active or pending-retirement habit already has this name, ignoring case. */
     data object DuplicateName : CreateHabitResult
+}
+
+sealed interface SaveProgressResult {
+    data object Saved : SaveProgressResult
+    data class InvalidInput(val error: DecimalError) : SaveProgressResult
+    data class PeriodClosed(val occurrence: Occurrence) : SaveProgressResult
+    data object NotOpenNow : SaveProgressResult
+    data object Unavailable : SaveProgressResult
 }
 
 /**
