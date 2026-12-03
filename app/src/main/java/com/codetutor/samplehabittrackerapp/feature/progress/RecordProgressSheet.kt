@@ -1,5 +1,7 @@
 package com.codetutor.samplehabittrackerapp.feature.progress
 
+import android.os.Build
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +35,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -59,6 +64,11 @@ import com.codetutor.samplehabittrackerapp.ui.time.rememberTimeDisplay
 import kotlinx.coroutines.delay
 
 private const val WAIT_INDICATOR_DELAY_MS = 300L
+
+/** Long enough for the sheet's rise to have finished. */
+private const val SHEET_SETTLE_MS = 500L
+
+private val LegacyNavigationBarScrim = Color.Black.copy(alpha = 0.5f)
 
 /** What the sheet reports to its owner. */
 data class RecordProgressActions(
@@ -134,7 +144,14 @@ fun RecordProgressSheet(
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = confirmChange)
     ModalBottomSheet(onDismissRequest = { dismiss() }, sheetState = sheetState) {
+        LegacyNavigationBar()
         RecordProgressContent(state, actions, timeDisplay)
+    }
+    // A sheet whose height changes while it is still rising can be left at its old position, mostly off
+    // screen, so it is settled again once the rise that a new kind of content may have met is over.
+    LaunchedEffect(state::class) {
+        delay(SHEET_SETTLE_MS)
+        if (sheetState.targetValue == SheetValue.Expanded) sheetState.expand()
     }
     if (state is RecordProgressUiState.Open && state.showDiscardDialog) {
         AlertDialog(
@@ -145,6 +162,14 @@ fun RecordProgressSheet(
             confirmButton = { TextButton(onClick = actions.onDiscard) { Text(stringResource(R.string.form_discard)) } },
         )
     }
+}
+
+/** Android 7 cannot draw dark navigation icons, so the sheet's window darkens the bar behind the white ones. */
+@Composable
+private fun LegacyNavigationBar() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) return
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    SideEffect { window.navigationBarColor = LegacyNavigationBarScrim.toArgb() }
 }
 
 /** The sheet's content for every state; it scrolls so large text never hides a control. */
@@ -163,7 +188,9 @@ fun RecordProgressContent(
         Text(
             stringResource(R.string.progress_title),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
+            // The heading takes a new window's first focus (Android 7 gives it unasked), so the keyboard
+            // opens only when the total is tapped.
+            modifier = Modifier.focusable().semantics { heading() },
         )
         when (state) {
             RecordProgressUiState.Loading -> LoadingBody()

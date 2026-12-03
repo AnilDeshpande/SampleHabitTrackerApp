@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -120,6 +121,13 @@ class RecordProgressSheetTest {
         compose.onNodeWithText("Save total").performScrollTo().assertIsEnabled().performClick()
         shown("Close")
         assertEquals(1, saves)
+    }
+
+    /** Android 7 focuses a new window's first focusable control; the keyboard must wait until it is asked for. */
+    @Test fun openingTheSheetLeavesTheKeyboardClosed() {
+        show(open())
+        compose.waitForIdle()
+        compose.onNodeWithText("Period total").assertIsNotFocused()
     }
 
     @Test fun aLongerCadenceShowsItsRange() {
