@@ -147,11 +147,13 @@ fun RecordProgressSheet(
         LegacyNavigationBar()
         RecordProgressContent(state, actions, timeDisplay)
     }
-    // A sheet whose height changes while it is still rising can be left at its old position, mostly off
-    // screen, so it is settled again once the rise that a new kind of content may have met is over.
+    // A sheet whose height changes as its rise ends can be left at the old position, mostly off screen, so
+    // it is settled again after each new kind of content. Stranded like that, one of its two values still
+    // reads Expanded (after process death: the current one, with Hidden as the target).
     LaunchedEffect(state::class) {
         delay(SHEET_SETTLE_MS)
-        if (sheetState.targetValue == SheetValue.Expanded) sheetState.expand()
+        val expanded = SheetValue.Expanded
+        if (sheetState.currentValue == expanded || sheetState.targetValue == expanded) sheetState.expand()
     }
     if (state is RecordProgressUiState.Open && state.showDiscardDialog) {
         AlertDialog(
