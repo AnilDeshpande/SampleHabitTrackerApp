@@ -61,10 +61,10 @@ In-memory mutations of the generated release manifest and rule XML confirmed tha
 
 Android's manifest merger includes entries from dependencies. On Android 12 and later, some device manufacturers handle `allowBackup=false` differently for device-to-device migration. [Merged manifest guidance](https://developer.android.com/build/manage-manifests) · [Android Auto Backup guidance](https://developer.android.com/identity/data/autobackup) · [Backup and transfer testing](https://developer.android.com/identity/data/testingbackup)
 
-## Resolution of the review findings (local, not pushed)
+## Resolution of the review findings
 
-Fixes and regression tests were made on top of `a5d6afd`. Nothing is committed or pushed. Results below come from the
-runs recorded in the hand-back message for this work.
+Fixes and regression tests were made on top of `a5d6afd`, committed as `c297ce3` and merged to `main` with PR #3.
+Results below come from the runs recorded in the hand-back message for that work.
 
 | Finding | Fix | Regression evidence |
 | --- | --- | --- |

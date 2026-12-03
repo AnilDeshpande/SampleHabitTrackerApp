@@ -51,6 +51,21 @@ The creator accepted every recommendation on 2026-12-02. The alternative in pare
 | 12 | Ticker re-arm | Engineering | Signal `boundaryChanges` after every committed `SaveProgress` transaction, rejections included, because their catch-up commits | Creator | No | Recommendation, 2026-12-02 |
 | 13 | Catch-up before first read | Engineering | Await it through `ForegroundCoordinator` in the application scope; failure shows the read error | Creator | No | Recommendation, 2026-12-02 |
 
+## Interpretations added while building
+
+The approved documents were silent on these. None was put to the creator before building; each needs confirmation.
+
+| # | Choice | Where | Alternative |
+| --- | --- | --- | --- |
+| I-1 | The sheet is a dialog destination that hosts `ModalBottomSheet`; the host window adds no dimming of its own | `HabitTrackerNavHost`, `RecordProgressRoute` | A full destination that draws Overview behind it |
+| I-2 | Swipe is vetoed through `confirmValueChange`; one screen instance sends at most one leave effect, and a return from a departed entry does nothing | `RecordProgressSheet`, `RecordProgressViewModel`, `returnToOverview` | Let each path navigate on its own |
+| I-3 | Opening the sheet does not open the keyboard; the heading takes the window's first focus | `RecordProgressContent` | Focus the total and open the keyboard on entry |
+| I-4 | "No occurrence today" only for a Custom habit on an unselected day; otherwise "No current occurrence" | `RecordProgressViewModel` | One wording for both |
+| I-5 | The next start is shown as a date, as the design render draws it | `RecordProgressSheet` | Date and time |
+| I-6 | Retained text reads "Still bound to <period>" when a current period exists, otherwise "Retained; <period> cannot be changed" | `RecordProgressSheet` | The second wording in both cases |
+| I-7 | The screen validates the total before submitting; the repository validates again inside the command | `RecordProgressViewModel.onSave` | Submit and show the repository's rejection |
+| I-8 | On API 24 and 25 the sheet darkens the navigation bar, which cannot draw dark icons there | `RecordProgressSheet` | Leave the white icons on the light bar |
+
 ## Layers and checkpoints
 
 | Layer | Build | Checkpoint evidence |

@@ -65,7 +65,7 @@ Define acceptance criteria before editing. Reproduce behavior defects where feas
 | Device tests per tier | 42 → 64 on API 24, 34 and 36, 0 failures. |
 | Mutation | Both tracking mutations passed → failed at the behavior assertion → passed, run in a scratch copy. A third (snapshot before gate) was a working-tree sanity check. |
 | Still unverified | Completed device-to-device restore (transport blocker), reported separately from static privacy results. |
-| Durable close-out | GitHub showed the pushed fix and all 11 resolved threads, while the committed review record still said “local, not pushed.” The close-out should reconcile the record with the verified remote state. [Resolution section](../implementation/increment-1-review.md#resolution-of-the-review-findings-local-not-pushed) |
+| Durable close-out | GitHub showed the pushed fix and all 11 resolved threads, while the committed review record still said “local, not pushed.” The close-out should reconcile the record with the verified remote state. [Resolution section](../implementation/increment-1-review.md#resolution-of-the-review-findings) |
 
 ### What worked
 
