@@ -103,5 +103,8 @@ class CommandRunner @Inject constructor(
 
     companion object {
         const val CREATE_HABIT_KEY = "habit.create"
+
+        /** One progress save per habit may be in flight, whichever screen instance submitted it. */
+        fun saveProgressKey(habitId: Long) = "progress.save:$habitId"
     }
 }

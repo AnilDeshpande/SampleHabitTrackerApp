@@ -10,6 +10,7 @@ import com.codetutor.samplehabittrackerapp.di.ApplicationScope
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -52,6 +53,14 @@ class ForegroundCoordinator @Inject constructor(
                 Log.w(TAG, "Foreground catch-up failed; commands still catch up under the gate", failure)
             }
         }
+    }
+
+    /**
+     * Catch-up that a screen needs before its first read. It runs in the application scope through the
+     * same pipeline; cancelling the caller cancels only the wait. A failure reaches the caller.
+     */
+    suspend fun awaitCatchUp() {
+        scope.async { catchUp.run() }.await()
     }
 
     private companion object {
