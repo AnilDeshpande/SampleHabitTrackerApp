@@ -7,6 +7,8 @@ import com.codetutor.samplehabittrackerapp.domain.model.OccurrenceResult
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
 import com.codetutor.samplehabittrackerapp.domain.model.Weekdays
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
+import com.codetutor.samplehabittrackerapp.domain.repository.SaveProgressResult
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressData
 import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
 import com.codetutor.samplehabittrackerapp.domain.rules.NameError
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
@@ -27,8 +29,7 @@ import org.junit.Assert.fail
 
 /**
  * Repository and reconcile cases shared by the host (Robolectric) and instrumented tiers. The
- * fixture's clock starts on Sunday 2026-10-11 10:00 UTC. Progress is written with SQL because the
- * SaveProgress command belongs to a later increment.
+ * fixture's clock starts on Sunday 2026-10-11 10:00 UTC.
  */
 object RepositoryScenarios {
     private val us = Locale.US
@@ -43,6 +44,159 @@ object RepositoryScenarios {
     private suspend fun RepositoryFixture.overview(): OverviewData = repository.observeOverview().first()
     private suspend fun RepositoryFixture.create(input: RawHabitInput = raw()) = repository.createHabit(input, us)
     private fun RepositoryFixture.at(iso: String) { clock.instant = Instant.parse(iso) }
+
+    suspend fun progressReplacesAndLateSaveKeepsNewPeriodUntouched(fx: RepositoryFixture) {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val row = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        assertEquals(SaveProgressResult.Saved, fx.repository.saveProgress(habit, row.occurrenceId, "12", us))
+        assertEquals(SaveProgressResult.Saved, fx.repository.saveProgress(habit, row.occurrenceId, "3", us))
+        var read = fx.repository.observeProgress(habit, row.occurrenceId).first() as ProgressData.Open
+        assertEquals(0, BigDecimal("3").compareTo(read.occurrence.progress))
+        assertEquals(SaveProgressResult.Saved, fx.repository.saveProgress(habit, row.occurrenceId, "0", us))
+        read = fx.repository.observeProgress(habit, row.occurrenceId).first() as ProgressData.Open
+        assertEquals(0, BigDecimal.ZERO.compareTo(read.occurrence.progress))
+        fx.at("2026-10-12T00:00:00Z")
+        val late = fx.repository.saveProgress(habit, row.occurrenceId, "9", us) as SaveProgressResult.PeriodClosed
+        assertEquals(OccurrenceResult.MISS, late.occurrence.result)
+        val closed = fx.repository.observeProgress(habit, row.occurrenceId).first() as ProgressData.Closed
+        assertEquals(0, BigDecimal.ZERO.compareTo(closed.current!!.progress))
+        assertEquals(2L, fx.count("SELECT COUNT(*) FROM occurrences"))
+    }
+
+    suspend fun rejectedProgressStillCommitsCatchUp(fx: RepositoryFixture) {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val row = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        assertEquals(SaveProgressResult.InvalidInput(DecimalError.NOT_A_NUMBER), fx.repository.saveProgress(habit, row.occurrenceId, "1e3", us))
+        fx.at("2026-10-12T00:00:01Z")
+        assertEquals(SaveProgressResult.Unavailable, fx.repository.saveProgress(habit, 99999, "4", us))
+        assertEquals(2L, fx.count("SELECT COUNT(*) FROM occurrences"))
+        assertEquals("FINALIZED", fx.strings("SELECT status FROM occurrences WHERE occurrenceId = ${row.occurrenceId}").single())
+    }
+
+    suspend fun progressRejectsForeignMissingAndInactive(fx: RepositoryFixture) {
+        val first = (fx.create() as CreateHabitResult.Created).habitId
+        val second = (fx.create(raw(name = "Reading")) as CreateHabitResult.Created).habitId
+        val firstRow = (fx.repository.observeProgress(first, null).first() as ProgressData.Open).occurrence
+        assertEquals(SaveProgressResult.Unavailable, fx.repository.saveProgress(second, firstRow.occurrenceId, "7", us))
+        assertEquals(SaveProgressResult.Unavailable, fx.repository.saveProgress(99999, firstRow.occurrenceId, "7", us))
+        fx.exec("UPDATE habits SET status = 'PENDING_RETIREMENT', retirementDeadlineEpochMillis = ? WHERE habitId = ?", fx.clock.instant.toEpochMilli() + 100000, first)
+        assertEquals(SaveProgressResult.Unavailable, fx.repository.saveProgress(first, firstRow.occurrenceId, "7", us))
+        assertEquals("0", fx.strings("SELECT progress FROM occurrences WHERE occurrenceId = ${firstRow.occurrenceId}").single())
+    }
+
+    suspend fun progressUpdateGuardsFinalizedAndForeignRows(fx: RepositoryFixture) {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val row = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        val dao = fx.provider.get().occurrenceDao()
+        assertEquals(0, dao.replaceOpenProgress(habit + 1, row.occurrenceId, BigDecimal.ONE))
+        fx.at("2026-10-12T00:00:00Z")
+        fx.repository.reconcile()
+        assertEquals(0, dao.replaceOpenProgress(habit, row.occurrenceId, BigDecimal.ONE))
+        assertEquals("0", fx.strings("SELECT progress FROM occurrences WHERE occurrenceId = ${row.occurrenceId}").single())
+    }
+
+    suspend fun failedProgressWriteRollsBackCatchUp(fx: RepositoryFixture) {
+        val first = (fx.create() as CreateHabitResult.Created).habitId
+        val second = (fx.create(raw(name = "Reading")) as CreateHabitResult.Created).habitId
+        val secondRow = (fx.repository.observeProgress(second, null).first() as ProgressData.Open).occurrence
+        // Force a database error after reconciliation, while leaving the other habit's elapsed row to finalize.
+        fx.exec("CREATE TRIGGER fail_progress BEFORE UPDATE OF progress ON occurrences BEGIN SELECT RAISE(ABORT, 'forced failure'); END")
+        fx.at("2026-10-12T00:00:00Z")
+        val before = fx.count("SELECT version FROM reconciliation_lock")
+        try {
+            // Reconciliation creates one next-day row for each habit, in habit order.
+            fx.repository.saveProgress(second, secondRow.occurrenceId + 2, "3", us)
+            fail("the forced SQL error must escape")
+        } catch (e: Exception) {
+            assertTrue(e.message.orEmpty().contains("forced failure"))
+        }
+        assertEquals(before, fx.count("SELECT version FROM reconciliation_lock"))
+        assertEquals(2L, fx.count("SELECT COUNT(*) FROM occurrences"))
+        assertEquals("OPEN", fx.strings("SELECT status FROM occurrences WHERE habitId = $first").single())
+    }
+
+    suspend fun saveLongAfterTheEndReturnsTheFinalResultAndChangesNoPeriod(fx: RepositoryFixture) {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val row = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        assertEquals(SaveProgressResult.Saved, fx.repository.saveProgress(habit, row.occurrenceId, "10", us))
+        fx.at("2026-10-14T10:00:00Z")
+        val late = fx.repository.saveProgress(habit, row.occurrenceId, "1", us) as SaveProgressResult.PeriodClosed
+        assertEquals(row.occurrenceId, late.occurrence.occurrenceId)
+        assertEquals(OccurrenceResult.SUCCESS, late.occurrence.result)
+        assertEquals(10L, late.occurrence.pointsEffect)
+        assertEquals(0, BigDecimal.TEN.compareTo(late.occurrence.progress))
+        assertEquals(4L, fx.count("SELECT COUNT(*) FROM occurrences"))
+        assertEquals(listOf("10", "0", "0", "0"), fx.strings("SELECT progress FROM occurrences ORDER BY occurrenceId"))
+    }
+
+    suspend fun clockMovedBackRejectsSavesWithoutReopeningOrRewriting(fx: RepositoryFixture) {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val first = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        fx.at("2026-10-12T10:00:00Z")
+        fx.repository.reconcile()
+        val second = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        fx.at("2026-10-11T12:00:00Z")
+        assertEquals(SaveProgressResult.NotOpenNow, fx.repository.saveProgress(habit, second.occurrenceId, "5", us))
+        assertTrue(fx.repository.saveProgress(habit, first.occurrenceId, "5", us) is SaveProgressResult.PeriodClosed)
+        assertTrue(fx.repository.observeProgress(habit, second.occurrenceId).first() is ProgressData.NotOpenNow)
+        assertEquals(listOf("FINALIZED", "OPEN"), fx.strings("SELECT status FROM occurrences ORDER BY occurrenceId"))
+        assertEquals(listOf("0", "0"), fx.strings("SELECT progress FROM occurrences ORDER BY occurrenceId"))
+    }
+
+    suspend fun progressReadFollowsCommits(fx: RepositoryFixture) = coroutineScope {
+        val habit = (fx.create() as CreateHabitResult.Created).habitId
+        val row = (fx.repository.observeProgress(habit, null).first() as ProgressData.Open).occurrence
+        val saved = async {
+            withTimeout(10_000) {
+                fx.repository.observeProgress(habit, row.occurrenceId)
+                    .first { it is ProgressData.Open && it.occurrence.progress.compareTo(BigDecimal("4")) == 0 }
+            }
+        }
+        fx.repository.saveProgress(habit, row.occurrenceId, "4", us)
+        saved.await()
+        val closed = async {
+            withTimeout(10_000) { fx.repository.observeProgress(habit, row.occurrenceId).first { it is ProgressData.Closed } }
+        }
+        fx.at("2026-10-12T00:00:00Z")
+        fx.repository.reconcile()
+        assertEquals(row.occurrenceId, (closed.await() as ProgressData.Closed).occurrence.occurrenceId)
+    }
+
+    /**
+     * Two habits (one succeeding, one missing) over two elapsed days from a balance of 150. Whichever
+     * command performs the catch-up, the balance and every point effect must be identical.
+     */
+    suspend fun sameBalanceWhicheverCommandCatchesUp(newFixture: (String) -> RepositoryFixture) {
+        val triggers: List<Pair<String, suspend (RepositoryFixture) -> Unit>> = listOf(
+            "reconcile" to { fx -> fx.repository.reconcile() },
+            "late-save" to { fx -> fx.repository.saveProgress(1, 1, "99", us) },
+            "rejected-save" to { fx -> fx.repository.saveProgress(2, 99999, "1", us) },
+            "create" to { fx -> fx.create(raw(name = "Walking")) },
+        )
+        val outcomes = triggers.map { (name, trigger) ->
+            val fx = newFixture(name)
+            try {
+                fx.exec("UPDATE app_state SET pointsBalance = 150")
+                fx.create()
+                fx.create(raw(name = "Reading"))
+                fx.repository.saveProgress(1, 1, "10", us)
+                fx.at("2026-10-13T10:00:00Z")
+                trigger(fx)
+                // A second catch-up by another command must add nothing.
+                fx.repository.reconcile()
+                name to (fx.longs("SELECT pointsBalance FROM app_state") to fx.strings(
+                    "SELECT habitId || ':' || status || ':' || IFNULL(result, '-') || ':' || IFNULL(pointsEffect, '-') " +
+                        "FROM occurrences WHERE habitId <= 2 ORDER BY habitId, startInclusiveEpochMillis",
+                ))
+            } finally {
+                fx.close()
+            }
+        }
+        val expected = outcomes.first().second
+        assertEquals(6, expected.second.size)
+        assertTrue("points moved", expected.first.single() != 150L)
+        outcomes.forEach { (name, outcome) -> assertEquals(name, expected, outcome) }
+    }
 
     suspend fun createsDailyHabitAndOpensItsFirstPeriod(fx: RepositoryFixture) {
         assertTrue("a fresh database shows the no-habits state", fx.overview().isEmpty)

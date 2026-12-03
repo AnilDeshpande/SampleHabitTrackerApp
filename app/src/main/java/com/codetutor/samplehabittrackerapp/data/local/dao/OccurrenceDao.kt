@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import com.codetutor.samplehabittrackerapp.data.local.entity.OccurrenceEntity
 import com.codetutor.samplehabittrackerapp.domain.model.OccurrenceResult
+import java.math.BigDecimal
 
 @Dao
 interface OccurrenceDao {
@@ -16,6 +17,9 @@ interface OccurrenceDao {
 
     @Query("SELECT * FROM occurrences WHERE habitId = :habitId ORDER BY startInclusiveEpochMillis, occurrenceId")
     suspend fun forHabit(habitId: Long): List<OccurrenceEntity>
+
+    @Query("UPDATE occurrences SET progress = :progress WHERE occurrenceId = :occurrenceId AND habitId = :habitId AND status = 'OPEN'")
+    suspend fun replaceOpenProgress(habitId: Long, occurrenceId: Long, progress: BigDecimal): Int
 
     /** Elapsed open rows of ACTIVE habits in the total order that makes the balance deterministic. */
     @Query(

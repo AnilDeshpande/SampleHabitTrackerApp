@@ -8,9 +8,12 @@ import com.codetutor.samplehabittrackerapp.data.local.entity.HabitEntity
 import com.codetutor.samplehabittrackerapp.data.local.toDomain
 import com.codetutor.samplehabittrackerapp.domain.model.HabitStatus
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressData
+import com.codetutor.samplehabittrackerapp.domain.model.OccurrenceStatus
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.repository.ReconcileSummary
+import com.codetutor.samplehabittrackerapp.domain.repository.SaveProgressResult
 import com.codetutor.samplehabittrackerapp.domain.rules.BadgeEvaluator
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputResult
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputValidator
@@ -19,6 +22,8 @@ import com.codetutor.samplehabittrackerapp.domain.rules.OccurrencePlanner
 import com.codetutor.samplehabittrackerapp.domain.rules.OverviewAssembler
 import com.codetutor.samplehabittrackerapp.domain.rules.PlanningState
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
+import com.codetutor.samplehabittrackerapp.domain.rules.FieldResult
+import com.codetutor.samplehabittrackerapp.domain.rules.ProgressAssembler
 import com.codetutor.samplehabittrackerapp.domain.rules.ScoringEngine
 import java.time.Instant
 import java.util.Locale
@@ -84,6 +89,47 @@ class RoomHabitRepository @Inject constructor(
             db.reconciliationLockDao().acquire()
             engine.reconcile(clock.snapshot())
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeProgress(habitId: Long, boundOccurrenceId: Long?): Flow<ProgressData> = flow {
+        val db = provider.get()
+        val progressAssembler = ProgressAssembler(planner)
+        emitAll(db.invalidationTracker.createFlow("habits", "occurrences", "reconciliation_lock")
+            .mapLatest {
+                db.withTransaction {
+                    val habit = db.habitDao().get(habitId)?.toDomain()
+                    val occurrences = db.occurrenceDao().forHabit(habitId).map { it.toDomain() }
+                    progressAssembler.assemble(habit, occurrences, boundOccurrenceId, clock.snapshot())
+                }
+            }.distinctUntilChanged())
+    }
+
+    override suspend fun saveProgress(habitId: Long, occurrenceId: Long, raw: String, locale: Locale): SaveProgressResult {
+        val db = provider.get()
+        val engine = engine()
+        val result = db.withTransaction {
+            db.reconciliationLockDao().acquire()
+            val snapshot = clock.snapshot()
+            engine.reconcile(snapshot)
+            val habit = db.habitDao().get(habitId)
+            val occurrence = db.occurrenceDao().forHabit(habitId).singleOrNull { it.occurrenceId == occurrenceId }
+            when {
+                habit == null || habit.status != HabitStatus.ACTIVE || occurrence == null || occurrence.status == OccurrenceStatus.CANCELLED -> SaveProgressResult.Unavailable
+                occurrence.status == OccurrenceStatus.FINALIZED -> SaveProgressResult.PeriodClosed(occurrence.toDomain())
+                snapshot.epochMillis < occurrence.startInclusiveEpochMillis -> SaveProgressResult.NotOpenNow
+                snapshot.epochMillis >= occurrence.endExclusiveEpochMillis -> SaveProgressResult.Unavailable
+                else -> when (val value = validator.validateProgress(raw, locale)) {
+                    is FieldResult.Invalid -> SaveProgressResult.InvalidInput(value.error)
+                    is FieldResult.Valid -> {
+                        check(db.occurrenceDao().replaceOpenProgress(habitId, occurrenceId, value.value) == 1)
+                        SaveProgressResult.Saved
+                    }
+                }
+            }
+        }
+        _boundaryChanges.tryEmit(Unit)
+        return result
     }
 
     override suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult {

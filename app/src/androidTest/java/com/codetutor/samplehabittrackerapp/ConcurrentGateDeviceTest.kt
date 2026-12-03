@@ -1,5 +1,6 @@
 package com.codetutor.samplehabittrackerapp
 
+import com.codetutor.samplehabittrackerapp.domain.repository.SaveProgressResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.codetutor.samplehabittrackerapp.domain.model.Frequency
@@ -85,6 +86,33 @@ class ConcurrentGateDeviceTest {
             assertEquals(0L, first.count("SELECT pointsBalance FROM app_state"))
             // One gated transaction for the create plus one per reconcile call: the gate ran every time.
             assertEquals(1L + workers, first.count("SELECT version FROM reconciliation_lock"))
+        }
+    }
+
+    /** A late save and a worker-style catch-up arrive together: one finalizes, the save never lands. */
+    @Test
+    fun aLateSaveRacingCatchUpScoresTheCapturedPeriodOnceAndNeverWritesTheNewOne() {
+        runBlocking {
+            first.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US)
+        }
+        repeat(20) { round ->
+            val capturedId = runBlocking { first.longs("SELECT occurrenceId FROM occurrences WHERE status = 'OPEN'").single() }
+            clock.instant = clock.instant.plus(Duration.ofDays(1))
+            val pool = Executors.newFixedThreadPool(2)
+            val go = CountDownLatch(1)
+            val save = pool.submit<SaveProgressResult> { go.await(); runBlocking { first.repository.saveProgress(1, capturedId, "12", Locale.US) } }
+            val catchUp = pool.submit<Int> { go.await(); runBlocking { second.repository.reconcile().finalizedCount } }
+            go.countDown()
+            val result = save.get(60, TimeUnit.SECONDS)
+            catchUp.get(60, TimeUnit.SECONDS)
+            pool.shutdownNow()
+            assertTrue("round $round: $result", result is SaveProgressResult.PeriodClosed)
+            runBlocking {
+                assertEquals(round + 1L, first.count("SELECT COUNT(*) FROM occurrences WHERE status = 'FINALIZED' AND result = 'MISS'"))
+                assertEquals(round + 2L, first.count("SELECT COUNT(*) FROM occurrences"))
+                assertEquals(0L, first.count("SELECT COUNT(*) FROM occurrences WHERE progress <> '0'"))
+                assertEquals(round + 1L, first.count("SELECT COUNT(*) FROM notification_events"))
+            }
         }
     }
 }

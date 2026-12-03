@@ -33,10 +33,14 @@ object GateOrderScenarios {
     private val us = Locale.US
 
     class Trace {
-        private val lines: MutableList<String> = Collections.synchronizedList(mutableListOf())
-        fun add(line: String) { lines += line }
-        fun snapshot(): List<String> = synchronized(lines) { lines.toList() }
-        fun clear() = lines.clear()
+        private val entries: MutableList<Pair<Long, String>> = Collections.synchronizedList(mutableListOf())
+        fun add(line: String) { entries += Thread.currentThread().id to line }
+        fun snapshot(): List<String> = synchronized(entries) { entries.map { it.second } }
+        /** Each executing thread's lines, in order, with their position in the whole trace. */
+        fun byThread(): List<List<IndexedValue<String>>> =
+            synchronized(entries) { entries.toList() }.withIndex()
+                .groupBy({ it.value.first }, { IndexedValue(it.index, it.value.second) }).values.toList()
+        fun clear() = entries.clear()
         override fun toString() = snapshot().withIndex().joinToString("\n") { (i, l) -> "%3d  %s".format(i, l) }
     }
 
@@ -55,38 +59,39 @@ object GateOrderScenarios {
         }, Executor { it.run() })
     }
 
-    private fun List<String>.of(tag: String) = filter { it.startsWith("$tag|") }
-
     /**
      * The statements of [tag]'s outermost command transaction number [n] (0-based), from its BEGIN to its matching
      * END, with clock reads in place. Room nests a BEGIN/END around each DAO statement inside a command's
-     * transaction, and its invalidation tracker runs transactions of its own between commands (when, depends on
-     * the platform), so a transaction that only touches the tracker's table is not a command.
+     * transaction, and its invalidation tracker runs transactions of its own on other threads (when, depends on
+     * the platform) that can overlap a command's. Nesting is therefore matched per executing thread, and a
+     * transaction that only touches the tracker's table is not a command.
      */
-    private fun List<String>.transaction(tag: String, n: Int): List<String> {
-        val mine = of(tag)
-        val commands = mutableListOf<List<String>>()
-        var depth = 0
-        var start = -1
-        for (i in mine.indices) {
-            val kind = mine[i].removePrefix("$tag|")
-            if (kind.startsWith("SQL|BEGIN")) {
-                if (depth == 0) start = i
-                depth++
-            } else if (kind.startsWith("SQL|END")) {
-                depth--
-                if (depth == 0) {
-                    val body = mine.subList(start, i + 1)
-                    val statements = body.filter { line ->
-                        val k = line.removePrefix("$tag|SQL|")
-                        line.startsWith("$tag|SQL|") && !k.startsWith("BEGIN") && !k.startsWith("TRANSACTION") && !k.startsWith("END")
+    private fun Trace.transaction(tag: String, n: Int): List<String> {
+        val commands = mutableListOf<Pair<Int, List<String>>>()
+        for (thread in byThread()) {
+            val mine = thread.filter { it.value.startsWith("$tag|") }
+            var depth = 0
+            var start = -1
+            for (i in mine.indices) {
+                val kind = mine[i].value.removePrefix("$tag|")
+                if (kind.startsWith("SQL|BEGIN")) {
+                    if (depth == 0) start = i
+                    depth++
+                } else if (kind.startsWith("SQL|END")) {
+                    depth--
+                    if (depth == 0) {
+                        val body = mine.subList(start, i + 1).map { it.value }
+                        val statements = body.filter { line ->
+                            val k = line.removePrefix("$tag|SQL|")
+                            line.startsWith("$tag|SQL|") && !k.startsWith("BEGIN") && !k.startsWith("TRANSACTION") && !k.startsWith("END")
+                        }
+                        val trackerOnly = statements.isNotEmpty() && statements.all { it.contains("room_table_modification_log") }
+                        if (!trackerOnly) commands += mine[start].index to body
                     }
-                    val trackerOnly = statements.isNotEmpty() && statements.all { it.contains("room_table_modification_log") }
-                    if (!trackerOnly) commands += body
                 }
             }
         }
-        return commands.getOrNull(n) ?: error("no command transaction $n for $tag in:\n${this.joinToString("\n")}")
+        return commands.sortedBy { it.first }.getOrNull(n)?.second ?: error("no command transaction $n for $tag in:\n$this")
     }
 
     /**
@@ -107,7 +112,7 @@ object GateOrderScenarios {
         assertEquals("exactly one gate update per command. $message", 1, transaction.count { it == "$tag|SQL|$GATE" })
     }
 
-    /** Both gated commands, create and reconcile, on a file-backed WAL database. */
+    /** Each gated command acquires the lock before its snapshot on a file-backed WAL database. */
     fun theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement(context: Context) = runBlocking {
         val fileName = "gate-order-single.db"
         context.deleteDatabase(fileName)
@@ -121,11 +126,12 @@ object GateOrderScenarios {
             fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), us)
             clock.instant = clock.instant.plusSeconds(3600)
             fx.repository.reconcile()
+            fx.repository.saveProgress(1, 1, "3", us)
 
-            val lines = trace.snapshot()
-            assertGateFirst("A", lines.transaction("A", 0), "CreateHabit")
-            assertGateFirst("A", lines.transaction("A", 1), "ReconcileTracking")
-            assertEquals("the gate advanced once per command", 2L, fx.count("SELECT version FROM reconciliation_lock"))
+            assertGateFirst("A", trace.transaction("A", 0), "CreateHabit")
+            assertGateFirst("A", trace.transaction("A", 1), "ReconcileTracking")
+            assertGateFirst("A", trace.transaction("A", 2), "SaveProgress")
+            assertEquals("the gate advanced once per command", 3L, fx.count("SELECT version FROM reconciliation_lock"))
         } finally {
             fx.close()
             context.deleteDatabase(fileName)
@@ -183,8 +189,8 @@ object GateOrderScenarios {
             assertEquals("no contender fails: $failure\n$trace", null, failure)
 
             val lines = trace.snapshot()
-            assertGateFirst("A", lines.transaction("A", 0), "contender A")
-            assertGateFirst("B", lines.transaction("B", 0), "contender B (waited)")
+            assertGateFirst("A", trace.transaction("A", 0), "contender A")
+            assertGateFirst("B", trace.transaction("B", 0), "contender B (waited)")
 
             val aClock = lines.single { it.startsWith("A|CLOCK|") }
             val bClock = lines.single { it.startsWith("B|CLOCK|") }

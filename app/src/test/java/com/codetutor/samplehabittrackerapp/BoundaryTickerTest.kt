@@ -10,9 +10,11 @@ import com.codetutor.samplehabittrackerapp.core.time.BoundaryTicker
 import com.codetutor.samplehabittrackerapp.core.time.TimeChangeSource
 import com.codetutor.samplehabittrackerapp.core.work.TrackingCatchUp
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressData
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.repository.ReconcileSummary
+import com.codetutor.samplehabittrackerapp.domain.repository.SaveProgressResult
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import java.time.Duration
 import java.time.Instant
@@ -51,6 +53,8 @@ class BoundaryTickerTest {
         override val boundaryChanges: Flow<Unit> = creates
 
         override fun observeOverview(): Flow<OverviewData> = emptyFlow()
+        override fun observeProgress(habitId: Long, boundOccurrenceId: Long?): Flow<ProgressData> = emptyFlow()
+        override suspend fun saveProgress(habitId: Long, occurrenceId: Long, raw: String, locale: Locale): SaveProgressResult = error("not used")
         override suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult = error("not used")
         override suspend fun nextBoundary(): Instant? {
             if (nextBoundaryFailures > 0) { nextBoundaryFailures--; error("database busy") }

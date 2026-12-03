@@ -4,8 +4,14 @@ import android.os.Build
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.codetutor.samplehabittrackerapp.domain.model.Frequency
+import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
+import com.codetutor.samplehabittrackerapp.domain.repository.SaveProgressResult
+import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +54,37 @@ class RepositoryDeviceTest {
     }
 
     @Test fun createsDailyHabitAndOpensItsFirstPeriod() = run(RepositoryScenarios::createsDailyHabitAndOpensItsFirstPeriod)
+    @Test fun progressReplacesAndLateSaveKeepsNewPeriodUntouched() = run(RepositoryScenarios::progressReplacesAndLateSaveKeepsNewPeriodUntouched)
+    @Test fun rejectedProgressStillCommitsCatchUp() = run(RepositoryScenarios::rejectedProgressStillCommitsCatchUp)
+    @Test fun progressRejectsForeignMissingAndInactive() = run(RepositoryScenarios::progressRejectsForeignMissingAndInactive)
+    @Test fun progressUpdateGuardsFinalizedAndForeignRows() = run(RepositoryScenarios::progressUpdateGuardsFinalizedAndForeignRows)
+    @Test fun failedProgressWriteRollsBackCatchUp() = run(RepositoryScenarios::failedProgressWriteRollsBackCatchUp)
+    @Test fun saveLongAfterTheEndReturnsTheFinalResultAndChangesNoPeriod() = run(RepositoryScenarios::saveLongAfterTheEndReturnsTheFinalResultAndChangesNoPeriod)
+    @Test fun clockMovedBackRejectsSavesWithoutReopeningOrRewriting() = run(RepositoryScenarios::clockMovedBackRejectsSavesWithoutReopeningOrRewriting)
+    @Test fun progressReadFollowsCommits() = run { RepositoryScenarios.progressReadFollowsCommits(it) }
+
+    @Test fun savedProgressSurvivesReopeningTheDatabaseFile() {
+        runBlocking {
+            val habit = (fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created).habitId
+            assertEquals(SaveProgressResult.Saved, fx.repository.saveProgress(habit, 1, "7", Locale.US))
+        }
+        fx.close()
+        fx = RepositoryFixture(context, fileName)
+        runBlocking { assertEquals(listOf("7"), fx.strings("SELECT progress FROM occurrences")) }
+        record()
+    }
+
+    @Test fun sameBalanceWhicheverCommandCatchesUp() {
+        runBlocking {
+            RepositoryScenarios.sameBalanceWhicheverCommandCatchesUp { trigger ->
+                context.deleteDatabase("balance-$trigger.db")
+                RepositoryFixture(context, "balance-$trigger.db")
+            }
+        }
+        listOf("reconcile", "late-save", "rejected-save", "create").forEach { context.deleteDatabase("balance-$it.db") }
+        record()
+    }
+
     @Test fun reconcileIsIdempotent() = run(RepositoryScenarios::reconcileIsIdempotent)
     @Test fun rejectsInvalidAndDuplicateInputWithoutSaving() = run(RepositoryScenarios::rejectsInvalidAndDuplicateInputWithoutSaving)
     @Test fun weeklyCreatedOnSundayWaitsThenOpensOnMonday() = run(RepositoryScenarios::weeklyCreatedOnSundayWaitsThenOpensOnMonday)

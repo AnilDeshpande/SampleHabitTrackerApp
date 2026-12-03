@@ -2,6 +2,7 @@ package com.codetutor.samplehabittrackerapp.domain.repository
 
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
 import com.codetutor.samplehabittrackerapp.domain.model.Occurrence
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressData
 import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputErrors
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
@@ -52,11 +53,15 @@ interface HabitRepository {
     /**
      * Emits after a tracking command commits something that can move the next boundary (for example a
      * created habit with its first period), so the foreground ticker can re-arm. Never emits for a
-     * rolled-back or rejected command.
+     * rolled-back command. Rejected progress commands also signal because their catch-up commits.
      */
     val boundaryChanges: Flow<Unit>
 
     suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult
+
+    fun observeProgress(habitId: Long, boundOccurrenceId: Long?): Flow<ProgressData>
+
+    suspend fun saveProgress(habitId: Long, occurrenceId: Long, raw: String, locale: Locale): SaveProgressResult
 
     /** When the next catch-up matters: a period end, a retirement deadline, or a period start. */
     suspend fun nextBoundary(): Instant?

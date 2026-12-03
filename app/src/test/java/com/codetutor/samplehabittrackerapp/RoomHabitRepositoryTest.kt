@@ -19,6 +19,19 @@ class RoomHabitRepositoryTest {
     @Before fun setUp() { fx = RepositoryFixture(ApplicationProvider.getApplicationContext()) }
     @After fun tearDown() { fx.close() }
 
+    @Test fun progressReplacesAndLateSaveKeepsNewPeriodUntouched() = runBlocking { RepositoryScenarios.progressReplacesAndLateSaveKeepsNewPeriodUntouched(fx) }
+    @Test fun rejectedProgressStillCommitsCatchUp() = runBlocking { RepositoryScenarios.rejectedProgressStillCommitsCatchUp(fx) }
+    @Test fun progressRejectsForeignMissingAndInactive() = runBlocking { RepositoryScenarios.progressRejectsForeignMissingAndInactive(fx) }
+    @Test fun progressUpdateGuardsFinalizedAndForeignRows() = runBlocking { RepositoryScenarios.progressUpdateGuardsFinalizedAndForeignRows(fx) }
+    @Test fun failedProgressWriteRollsBackCatchUp() = runBlocking { RepositoryScenarios.failedProgressWriteRollsBackCatchUp(fx) }
+
+    @Test fun saveLongAfterTheEndReturnsTheFinalResultAndChangesNoPeriod() = runBlocking { RepositoryScenarios.saveLongAfterTheEndReturnsTheFinalResultAndChangesNoPeriod(fx) }
+    @Test fun clockMovedBackRejectsSavesWithoutReopeningOrRewriting() = runBlocking { RepositoryScenarios.clockMovedBackRejectsSavesWithoutReopeningOrRewriting(fx) }
+    @Test fun progressReadFollowsCommits() = runBlocking { RepositoryScenarios.progressReadFollowsCommits(fx) }
+    @Test fun sameBalanceWhicheverCommandCatchesUp() = runBlocking {
+        RepositoryScenarios.sameBalanceWhicheverCommandCatchesUp { RepositoryFixture(ApplicationProvider.getApplicationContext()) }
+    }
+
     @Test fun createsDailyHabitAndOpensItsFirstPeriod() = runBlocking { RepositoryScenarios.createsDailyHabitAndOpensItsFirstPeriod(fx) }
     @Test fun reconcileIsIdempotent() = runBlocking { RepositoryScenarios.reconcileIsIdempotent(fx) }
     @Test fun rejectsInvalidAndDuplicateInputWithoutSaving() = runBlocking { RepositoryScenarios.rejectsInvalidAndDuplicateInputWithoutSaving(fx) }
