@@ -3,20 +3,25 @@ package com.codetutor.samplehabittrackerapp.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.codetutor.samplehabittrackerapp.R
 import com.codetutor.samplehabittrackerapp.feature.habitform.HabitFormRoute
 import com.codetutor.samplehabittrackerapp.feature.overview.OverviewRoute
 import com.codetutor.samplehabittrackerapp.feature.placeholder.PlaceholderScreen
+import com.codetutor.samplehabittrackerapp.feature.progress.RecordProgressRoute
 
 /**
- * The whole navigation graph (LLD route register). Overview and Create habit are real screens; the
- * other destinations are wired now with placeholders so the flow is reachable end to end and each
+ * The whole navigation graph (LLD route register). Overview, Create habit and Record progress are real;
+ * the other destinations are wired now with placeholders so the flow is reachable end to end and each
  * later increment replaces one placeholder.
  */
 @Composable
@@ -53,8 +58,16 @@ fun HabitTrackerNavHost(
         composable(Routes.EDIT_HABIT, habitIdArgument) {
             PlaceholderScreen(stringResource(R.string.placeholder_edit_habit), back)
         }
-        composable(Routes.RECORD_PROGRESS, habitIdArgument) {
-            PlaceholderScreen(stringResource(R.string.placeholder_record_progress), back)
+        // A dialog destination keeps Overview visible behind the sheet and still owns its own ViewModel and saved state.
+        dialog(
+            Routes.RECORD_PROGRESS,
+            habitIdArgument,
+            dialogProperties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        ) { entry ->
+            RecordProgressRoute(
+                onClose = { navController.returnToOverview(from = entry) },
+                onSaved = { navController.returnToOverview(from = entry) { set(OverviewResult.KEY_TOTAL_SAVED, true) } },
+            )
         }
         composable(Routes.HABIT_REVIEW, habitIdArgument) {
             PlaceholderScreen(stringResource(R.string.placeholder_habit_review), back)
@@ -66,4 +79,14 @@ fun HabitTrackerNavHost(
             PlaceholderScreen(stringResource(R.string.placeholder_retired_habits), back)
         }
     }
+}
+
+/**
+ * Record progress always returns to Overview, whichever screen opened it. A late or repeated request from
+ * a destination that is no longer on top does nothing, so it can never pop Overview.
+ */
+internal fun NavHostController.returnToOverview(from: NavBackStackEntry, result: SavedStateHandle.() -> Unit = {}) {
+    if (currentBackStackEntry?.id != from.id) return
+    getBackStackEntry(Routes.OVERVIEW).savedStateHandle.result()
+    popBackStack(Routes.OVERVIEW, inclusive = false)
 }

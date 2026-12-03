@@ -85,10 +85,43 @@
     <string name="error_target_positive">Enter a number greater than zero</string>
     <string name="error_weekdays_none">Select at least one day</string>
 
+    <!-- Record progress -->
+    <string name="progress_title">Record progress</string>
+    <string name="progress_loading">Loading this habit…</string>
+    <string name="progress_read_error">Could not load this habit</string>
+    <string name="progress_heading">%1$s · %2$s · ends %3$s</string>
+    <string name="progress_period_range">%1$s – %2$s</string>
+    <string name="progress_target">Target: %1$s %2$s</string>
+    <string name="progress_total_label">Period total</string>
+    <string name="progress_total_helper">Replaces total; does not add to it</string>
+    <string name="progress_save">Save total</string>
+    <string name="progress_close">Close</string>
+    <string name="progress_save_failed">Could not save total. Your input is retained. Nothing was saved.</string>
+    <string name="progress_period_ended">That period has ended</string>
+    <string name="progress_final_total">%1$s · final total %2$s / %3$s %4$s</string>
+    <plurals name="progress_result_success">
+        <item quantity="one">Success · +%1$d point</item>
+        <item quantity="other">Success · +%1$d points</item>
+    </plurals>
+    <plurals name="progress_result_miss">
+        <item quantity="one">Missed · −%1$d point</item>
+        <item quantity="other">Missed · −%1$d points</item>
+    </plurals>
+    <string name="progress_result_miss_no_points">Missed</string>
+    <string name="progress_final_result_fixed">Final result cannot change</string>
+    <string name="progress_unsaved_label">Unsaved total</string>
+    <string name="progress_still_bound">Still bound to %1$s</string>
+    <string name="progress_retained">Retained; %1$s cannot be changed</string>
+    <string name="progress_record_current">Record for current period</string>
+    <string name="progress_not_open_now">That period is not open now</string>
+    <string name="progress_unavailable">This habit can\'t be tracked</string>
+    <string name="error_progress_empty">Enter a total</string>
+    <string name="error_progress_not_a_number">Use a nonnegative decimal</string>
+    <string name="overview_total_saved">Total saved</string>
+
     <!-- Destinations that are not built yet -->
     <string name="placeholder_body">This screen is not built yet.</string>
     <string name="placeholder_edit_habit">Edit habit</string>
-    <string name="placeholder_record_progress">Record progress</string>
     <string name="placeholder_habit_review">Habit review</string>
     <string name="placeholder_retirement">Retire habit</string>
     <string name="placeholder_retired_habits">Retired habits</string>

@@ -21,8 +21,9 @@ object Routes {
     fun retirementConfirm(habitId: Long) = "retirement-confirm/$habitId"
 }
 
-/** One-shot results the Create habit destination hands back to the Overview entry that opened it. */
+/** One-shot results other destinations hand back to the Overview entry. */
 object OverviewResult {
     const val KEY_HABIT_SAVED = "overview.habitSaved"
+    const val KEY_TOTAL_SAVED = "overview.totalSaved"
     const val KEY_REQUEST_NOTIFICATION_PERMISSION = "overview.requestNotificationPermission"
 }

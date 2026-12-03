@@ -107,6 +107,8 @@ fun OverviewRoute(
         }
     }
 
+    TotalSavedFeedback(backStackEntry.savedStateHandle, snackbarHostState)
+
     OverviewScreen(
         state = state,
         snackbarHostState = snackbarHostState,
@@ -144,6 +146,20 @@ internal fun HabitSavedFeedback(
         results[OverviewResult.KEY_REQUEST_NOTIFICATION_PERMISSION] = false
         val show = { scope.launch { snackbarHostState.showSnackbar(savedMessage) }; Unit }
         if (askPermission) currentRequestPermission(show) else show()
+    }
+}
+
+/** Shows "Total saved" once for each result handed back by Record progress. */
+@Composable
+internal fun TotalSavedFeedback(results: SavedStateHandle, snackbarHostState: SnackbarHostState) {
+    val totalSaved by results.getStateFlow(OverviewResult.KEY_TOTAL_SAVED, false).collectAsStateWithLifecycle()
+    val message = stringResource(R.string.overview_total_saved)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(totalSaved) {
+        if (!totalSaved) return@LaunchedEffect
+        // Consumed first, then shown from the composition's scope, because consuming restarts this effect.
+        results[OverviewResult.KEY_TOTAL_SAVED] = false
+        scope.launch { snackbarHostState.showSnackbar(message) }
     }
 }
 
