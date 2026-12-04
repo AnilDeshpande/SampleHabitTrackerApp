@@ -10,6 +10,7 @@ import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
 import com.codetutor.samplehabittrackerapp.domain.rules.NameError
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
+import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.Duration
@@ -43,6 +44,25 @@ object RepositoryScenarios {
     private suspend fun RepositoryFixture.overview(): OverviewData = repository.observeOverview().first()
     private suspend fun RepositoryFixture.create(input: RawHabitInput = raw()) = repository.createHabit(input, us)
     private fun RepositoryFixture.at(iso: String) { clock.instant = Instant.parse(iso) }
+
+    suspend fun reviewObservesSelectedHabitAndFinalization(fx: RepositoryFixture) = coroutineScope {
+        val created = fx.create() as CreateHabitResult.Created
+        assertEquals(HabitReviewSelection.Unavailable, fx.repository.observeHabitReview(created.habitId + 1).first())
+        val selected = fx.repository.observeHabitReview(created.habitId).first()
+        assertTrue("the selected active habit has no finalized results", selected is HabitReviewSelection.NoFinalizedResults)
+        val initial = selected as HabitReviewSelection.NoFinalizedResults
+        assertEquals("Meditation", initial.habit.name)
+        assertTrue(initial.canTrack)
+
+        val next = async {
+            withTimeout(10_000) {
+                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.HistoryUnavailable }
+            }
+        }
+        fx.at("2026-10-12T10:00:00Z")
+        fx.repository.reconcile()
+        assertEquals(HabitReviewSelection.HistoryUnavailable, next.await())
+    }
 
     suspend fun createsDailyHabitAndOpensItsFirstPeriod(fx: RepositoryFixture) {
         assertTrue("a fresh database shows the no-habits state", fx.overview().isEmpty)

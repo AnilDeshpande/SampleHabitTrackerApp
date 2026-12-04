@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class RepositoryDeviceTest {
+    @Test fun reviewObservesSelectedHabitAndFinalization() = run(RepositoryScenarios::reviewObservesSelectedHabitAndFinalization)
     @get:Rule val testName = TestName()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var fileName: String
