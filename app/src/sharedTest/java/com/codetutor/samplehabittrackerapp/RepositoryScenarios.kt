@@ -11,6 +11,7 @@ import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
 import com.codetutor.samplehabittrackerapp.domain.rules.NameError
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
+import com.codetutor.samplehabittrackerapp.core.work.TrackingCatchUp
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.Duration
@@ -62,6 +63,19 @@ object RepositoryScenarios {
         fx.at("2026-10-12T10:00:00Z")
         fx.repository.reconcile()
         assertEquals(HabitReviewSelection.HistoryUnavailable, next.await())
+    }
+
+    suspend fun reviewReflectsForegroundCatchUp(fx: RepositoryFixture) = coroutineScope {
+        val created = fx.create() as CreateHabitResult.Created
+        val updated = async {
+            withTimeout(10_000) {
+                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.HistoryUnavailable }
+            }
+        }
+        fx.at("2026-10-12T10:00:00Z")
+        val result = TrackingCatchUp(fx.repository).run()
+        assertEquals(1, result.finalizedCount)
+        assertEquals(HabitReviewSelection.HistoryUnavailable, updated.await())
     }
 
     suspend fun createsDailyHabitAndOpensItsFirstPeriod(fx: RepositoryFixture) {
