@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 class RepositoryDeviceTest {
     @Test fun reviewObservesSelectedHabitAndFinalization() = run(RepositoryScenarios::reviewObservesSelectedHabitAndFinalization)
     @Test fun reviewReflectsForegroundCatchUp() = run(RepositoryScenarios::reviewReflectsForegroundCatchUp)
+    @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = run(RepositoryScenarios::reviewBecomesUnavailableWhenHabitIsNoLongerActive)
     @get:Rule val testName = TestName()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var fileName: String

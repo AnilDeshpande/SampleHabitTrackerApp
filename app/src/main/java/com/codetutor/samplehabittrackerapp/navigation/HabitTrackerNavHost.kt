@@ -1,6 +1,7 @@
 package com.codetutor.samplehabittrackerapp.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
@@ -13,6 +14,7 @@ import com.codetutor.samplehabittrackerapp.R
 import com.codetutor.samplehabittrackerapp.feature.habitform.HabitFormRoute
 import com.codetutor.samplehabittrackerapp.feature.overview.OverviewRoute
 import com.codetutor.samplehabittrackerapp.feature.placeholder.PlaceholderScreen
+import com.codetutor.samplehabittrackerapp.feature.review.HabitReviewRoute
 
 /**
  * The whole navigation graph (LLD route register). Overview and Create habit are real screens; the
@@ -54,10 +56,18 @@ fun HabitTrackerNavHost(
             PlaceholderScreen(stringResource(R.string.placeholder_edit_habit), back)
         }
         composable(Routes.RECORD_PROGRESS, habitIdArgument) {
-            PlaceholderScreen(stringResource(R.string.placeholder_record_progress), back)
+            val fromReview = navController.previousBackStackEntry?.destination?.route == Routes.HABIT_REVIEW
+            val closeProgress = {
+                if (fromReview) {
+                    navController.popBackStack(Routes.OVERVIEW, false)
+                } else navController.popBackStack()
+                Unit
+            }
+            BackHandler(enabled = fromReview, onBack = closeProgress)
+            PlaceholderScreen(stringResource(R.string.placeholder_record_progress), closeProgress)
         }
         composable(Routes.HABIT_REVIEW, habitIdArgument) {
-            PlaceholderScreen(stringResource(R.string.placeholder_habit_review), back)
+            HabitReviewRoute(onBack = back, onRecordProgress = { navController.navigate(Routes.recordProgress(it)) })
         }
         composable(Routes.RETIREMENT_CONFIRM, habitIdArgument) {
             PlaceholderScreen(stringResource(R.string.placeholder_retirement), back)

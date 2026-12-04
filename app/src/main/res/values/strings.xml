@@ -28,6 +28,16 @@
     <string name="overview_review_habit">Review habit</string>
     <string name="overview_record_progress_for">Record progress for %1$s</string>
     <string name="overview_review_habit_for">Review %1$s</string>
+    <string name="review_title">Habit review</string>
+    <string name="review_loading">Loading habit review</string>
+    <string name="review_today">Today</string>
+    <string name="review_current_period">Current period</string>
+    <string name="review_progress">%1$s / %2$s %3$s</string>
+    <string name="review_empty_title">No finalized periods</string>
+    <string name="review_empty_body">Results appear after a period ends.</string>
+    <string name="review_read_error">Could not load this habit.</string>
+    <string name="review_unavailable">This habit is no longer available.</string>
+    <string name="review_history_unavailable">Habit history is not available yet.</string>
 
     <string name="habit_card_title">%1$s · %2$s</string>
     <string name="habit_target_line">%1$s %2$s target</string>

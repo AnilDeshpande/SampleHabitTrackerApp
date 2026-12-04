@@ -78,6 +78,18 @@ object RepositoryScenarios {
         assertEquals(HabitReviewSelection.HistoryUnavailable, updated.await())
     }
 
+    suspend fun reviewBecomesUnavailableWhenHabitIsNoLongerActive(fx: RepositoryFixture) = coroutineScope {
+        val created = fx.create() as CreateHabitResult.Created
+        assertTrue(fx.repository.observeHabitReview(created.habitId).first() is HabitReviewSelection.NoFinalizedResults)
+        val updated = async {
+            withTimeout(10_000) {
+                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.Unavailable }
+            }
+        }
+        fx.exec("UPDATE habits SET status = 'PENDING_RETIREMENT', retirementDeadlineEpochMillis = ? WHERE habitId = ?", fx.clock.instant.toEpochMilli() + 10_000, created.habitId)
+        assertEquals(HabitReviewSelection.Unavailable, updated.await())
+    }
+
     suspend fun createsDailyHabitAndOpensItsFirstPeriod(fx: RepositoryFixture) {
         assertTrue("a fresh database shows the no-habits state", fx.overview().isEmpty)
 

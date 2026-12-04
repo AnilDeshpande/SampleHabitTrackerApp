@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 class RoomHabitRepositoryTest {
     @Test fun reviewObservesSelectedHabitAndFinalization() = runBlocking { RepositoryScenarios.reviewObservesSelectedHabitAndFinalization(fx) }
     @Test fun reviewReflectsForegroundCatchUp() = runBlocking { RepositoryScenarios.reviewReflectsForegroundCatchUp(fx) }
+    @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = runBlocking { RepositoryScenarios.reviewBecomesUnavailableWhenHabitIsNoLongerActive(fx) }
     private lateinit var fx: RepositoryFixture
 
     @Before fun setUp() { fx = RepositoryFixture(ApplicationProvider.getApplicationContext()) }
