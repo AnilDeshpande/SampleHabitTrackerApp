@@ -70,3 +70,29 @@ Lint warnings comprise 14 dependency or tool-version notices, one target-API not
 backup-rule notice, one redundant label, and one now-unused Review placeholder string. The hint is a
 trim-lambda simplification. Version and target changes are outside the approved increment; the remaining
 notices do not block these checks and are recorded for review rather than treated as fixed.
+
+## PR 7 review remediation — 2026-12-05
+
+The earlier verification section describes the original author run, before PR publication. [PR 7](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7) is open against base `6645746c95684101e33a0a43cbd532b0e9ec9077`; the [independent COMMENT review](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#pullrequestreview-6191429721) assessed `f16c30acf8591de8d63f3cbf3aedd6fb406a6e1c` as PASS WITH FINDINGS, with CI the sole merge blocker. Fix commit `89e80bc` follows that reviewed SHA. The earlier statements that no review, PR, push or CI existed are historical.
+
+### Finding register
+
+| ID | Reviewed location | Requirement and merge impact | Evidence and acceptance |
+| --- | --- | --- | --- |
+| F-01 | [CI run 47359519051](https://github.com/AnilDeshpande/SampleHabitTrackerApp/actions/runs/47359519051), attempt 1 | Required CI green or creator accepts flake; blocks merge. | CI: host 168/169 and API 24 74/76, gate-order tests; API 34 and harness passed. Reviewer reported similar earlier device failures on main and Increment 1, and could not reproduce host failure. New head CI pending; rerun failed jobs once only if gate-order failures recur. |
+| F-02 | [ViewModel line 77, right](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#discussion_r4801676020) | LLD foreground/start and Overview-open triggers; nit, not blocking. | Reviewer mutation removing Review-entry catch-up survived tests; creator decided 2026-12-05 to reply only, keep call, no test. Review-entry trigger is outside approved contract. |
+| F-03 | [RepositoryScenarios line 76, right](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#discussion_r4801676027) | Approved plan Layer 3: real boundary propagation and lifetime evidence; should fix, not blocking. | Reviewer scratch probe passed both transitions; committed shared real-ticker, real-Room continuing-subscriber scenarios required on host and API 24, plus first-emission mutation. |
+| F-04 | [HabitReviewNavigationTest line 70, right](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#discussion_r4801676041) | Prototype S112–S115: placeholder app-bar close returns to Overview; nit. | Reviewer found only system Back covered end to end. Click app-bar Back and assert Overview route. |
+| F-05 | strings.xml:102 and ViewModel:27, right | Architecture file layout and unused resource cleanup; optional nit. | Reviewer identified unused placeholder and state file placement. Remove unreferenced string and move state without behavior change. |
+
+### Fix and publication status
+
+| ID | Status and fix | My verification | Publication and independent re-review |
+| --- | --- | --- | --- |
+| F-01 | Pending new-head CI; no gate code changed. | Host full suite 171/171, API 24 and API 36 each 78/78; see device details below. | Await push and CI; creator decides if a persistent gate flake is acceptable. |
+| F-02 | Creator decision: no code or test change. | LLD confirms process foreground/start and Overview-open triggers; no Review-entry test claimed. | Reply pending; thread open. |
+| F-03 | `89e80bc`: two shared scenarios observe a real ticker and Room; first also cancels subscriber and observes another finalization. | Host, API 24 and API 36 passed. Mutating each Review stream to `take(1)` caused both named transition assertions to fail; restored source passed full host and API 24. | Reply pending; thread open; independent re-review pending. |
+| F-04 | `89e80bc`: after the system Back path, re-enter Review and use placeholder app-bar Back, asserting Overview route. | API 24 and API 36 suites passed. | Reply pending; thread open; independent re-review pending. |
+| F-05 | `89e80bc`: removed sole unused placeholder string and moved UI state to `HabitReviewUiState.kt`. | Reference search found only the declaration; build and host tests passed. | General PR comment pending; independent re-review pending. |
+
+My checks on `89e80bc`: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed (171 host tests); API 24 `habit_api24` serial `emulator-5554`, 78 tests, platform SQLite 3.9.2, WAL; `python3 .agents/scripts/check_harness.py` passed static checks. `graphify update .` completed structural extraction; generated HTML was skipped due to graph size, and semantic document coverage was not refreshed. API 36 managed device: 78 tests, platform SQLite 3.44.3, WAL. Lint reported 0 errors, 17 warnings and 1 hint. All three threads are open; no resolution or merge authorized.
