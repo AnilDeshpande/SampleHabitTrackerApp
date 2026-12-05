@@ -24,6 +24,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -212,7 +214,7 @@ object TrackingScenarios {
                 state != null && !state.canTrack && state.habit.status is CurrentStatus.BetweenPeriods
             })
         } finally {
-            appScope.cancel()
+            appScope.coroutineContext[Job]!!.cancelAndJoin()
             provider.close()
         }
     }
