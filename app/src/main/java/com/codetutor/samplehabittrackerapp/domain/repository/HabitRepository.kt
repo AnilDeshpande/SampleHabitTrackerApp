@@ -3,10 +3,14 @@ package com.codetutor.samplehabittrackerapp.domain.repository
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputErrors
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
+import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
+import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelector
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** What one catch-up changed. */
 data class ReconcileSummary(
@@ -36,6 +40,10 @@ sealed interface CreateHabitResult {
 interface HabitRepository {
     /** Re-emits after every committed change. Fails if the local database cannot be read. */
     fun observeOverview(): Flow<OverviewData>
+
+    /** Review uses the same transactionally consistent, invalidation-aware snapshot as Overview. */
+    fun observeHabitReview(habitId: Long): Flow<HabitReviewSelection> =
+        observeOverview().map { HabitReviewSelector().select(it, habitId) }.distinctUntilChanged()
 
     suspend fun reconcile(): ReconcileSummary
 
