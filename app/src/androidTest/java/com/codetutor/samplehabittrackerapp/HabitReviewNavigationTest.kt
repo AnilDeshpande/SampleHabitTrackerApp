@@ -69,6 +69,14 @@ class HabitReviewNavigationTest {
             compose.runOnIdle { assertEquals(meditationId, navController.currentBackStackEntry?.arguments?.getLong(Routes.ARG_HABIT_ID)) }
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             compose.onNodeWithText("Overview").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Review Meditation").performClick()
+            compose.waitUntil(15_000) {
+                scheduler.runCurrent()
+                compose.onAllNodesWithText("No finalized periods").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Record progress").performClick()
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.runOnIdle { assertEquals(Routes.OVERVIEW, navController.currentDestination?.route) }
         }
     }
 }

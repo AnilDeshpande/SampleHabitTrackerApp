@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.codetutor.samplehabittrackerapp.core.lifecycle.ForegroundCoordinator
 import com.codetutor.samplehabittrackerapp.core.ui.DecimalFormatter
 import com.codetutor.samplehabittrackerapp.domain.model.CurrentStatus
-import com.codetutor.samplehabittrackerapp.domain.model.Frequency
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
 import com.codetutor.samplehabittrackerapp.navigation.Routes
@@ -23,17 +22,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-
-sealed interface HabitReviewUiState {
-    data object Loading : HabitReviewUiState
-    data object ReadError : HabitReviewUiState
-    data object Unavailable : HabitReviewUiState
-    data object HistoryUnavailable : HabitReviewUiState
-    data class Empty(
-        val name: String, val frequency: Frequency, val unit: String,
-        val progress: String?, val target: String?, val progressFraction: Float, val canTrack: Boolean,
-    ) : HabitReviewUiState
-}
 
 @HiltViewModel
 class HabitReviewViewModel @Inject constructor(

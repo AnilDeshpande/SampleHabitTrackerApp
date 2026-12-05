@@ -15,6 +15,7 @@ import com.codetutor.samplehabittrackerapp.domain.model.OccurrenceResult
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
+import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import java.time.Instant
 import java.util.Locale
@@ -143,6 +144,73 @@ object TrackingScenarios {
             assertEquals(Instant.parse("2026-10-11T00:00:00Z"), (last as CurrentStatus.BetweenPeriods).nextStartsAt)
             subscription.cancel()
             ticker.stop()
+        } finally {
+            appScope.cancel()
+            provider.close()
+        }
+    }
+
+    /** One Review collector sees a real ticker boundary; ticker keeps working after it leaves. */
+    fun reviewFollowsBoundaryAndTickerOutlivesSubscriber(context: Context) = runBlocking {
+        val test = TestScope()
+        with(test) {
+            val clock = FakeClock(testScheduler)
+            val provider = DatabaseProvider(context, DatabaseConfig(null), AppDispatchers(Dispatchers.IO, Dispatchers.Default, Dispatchers.Main))
+            try {
+                val real = RepositoryFixture.buildRepository(provider, clock)
+                val lookups = AtomicInteger()
+                val repository = object : HabitRepository by real {
+                    override suspend fun nextBoundary(): Instant? = real.nextBoundary().also { lookups.incrementAndGet() }
+                }
+                val ticker = BoundaryTicker(backgroundScope, clock, repository, TrackingCatchUp(repository),
+                    object : TimeChangeSource { override val events: Flow<Unit> = MutableSharedFlow() })
+                val habit = repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), us) as CreateHabitResult.Created
+                val shown = java.util.Collections.synchronizedList(mutableListOf<HabitReviewSelection>())
+                val subscription = backgroundScope.launch { repository.observeHabitReview(habit.habitId).collect { shown += it } }
+                ticker.start()
+                assertTrue("Review sees the open period", awaitReal { (shown.lastOrNull() as? HabitReviewSelection.NoFinalizedResults)?.canTrack == true })
+                advanceTimeBy(15.hours + 1.minutes)
+                assertTrue("same Review subscriber sees finalized history", awaitReal { shown.lastOrNull() is HabitReviewSelection.HistoryUnavailable })
+                subscription.cancel()
+                val count = lookups.get()
+                assertTrue("ticker rearms after the first boundary", awaitReal { lookups.get() > count })
+                advanceTimeBy(24.hours)
+                assertTrue("ticker finalizes another period after Review leaves", awaitReal {
+                    query(provider, "SELECT COUNT(*) FROM occurrences WHERE status = 'FINALIZED'") >= 2L
+                })
+            } finally {
+                backgroundScope.cancel()
+                provider.close()
+            }
+        }
+    }
+
+    /** A gate-only time-change refresh reaches one continuing Review collector. */
+    fun reviewFollowsGateOnlyClockBack(context: Context) = runBlocking {
+        val clock = ManualClock()
+        val provider = DatabaseProvider(context, DatabaseConfig(null), AppDispatchers(Dispatchers.IO, Dispatchers.Default, Dispatchers.Main))
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val repository = RepositoryFixture.buildRepository(provider, clock)
+            val changes = MutableSharedFlow<Unit>()
+            val ticker = BoundaryTicker(appScope, clock, repository, TrackingCatchUp(repository),
+                object : TimeChangeSource { override val events: Flow<Unit> = changes })
+            val habit = repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), us) as CreateHabitResult.Created
+            val shown = java.util.Collections.synchronizedList(mutableListOf<HabitReviewSelection>())
+            appScope.launch { repository.observeHabitReview(habit.habitId).collect { shown += it } }
+            assertTrue("Review initially permits tracking", awaitWall { (shown.lastOrNull() as? HabitReviewSelection.NoFinalizedResults)?.canTrack == true })
+            ticker.start()
+            val tracked = "(SELECT group_concat(habitId || ':' || plannedThroughLocalDate, ',') FROM habits)" +
+                " || '|' || (SELECT group_concat(occurrenceId || ':' || status || ':' || startInclusiveEpochMillis, ',') FROM occurrences)"
+            val before = text(provider, "SELECT $tracked")
+            val gate = query(provider, "SELECT version FROM reconciliation_lock")
+            clock.instant = Instant.parse("2026-10-10T23:00:00Z")
+            assertTrue("time change reaches ticker", awaitWall { changes.emit(Unit); query(provider, "SELECT version FROM reconciliation_lock") > gate })
+            assertEquals("only the gate changed", before, text(provider, "SELECT $tracked"))
+            assertTrue("same Review subscriber disables tracking between periods", awaitWall {
+                val state = shown.lastOrNull() as? HabitReviewSelection.NoFinalizedResults
+                state != null && !state.canTrack && state.habit.status is CurrentStatus.BetweenPeriods
+            })
         } finally {
             appScope.cancel()
             provider.close()

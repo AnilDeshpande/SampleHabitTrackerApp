@@ -99,7 +99,6 @@
     <string name="placeholder_body">This screen is not built yet.</string>
     <string name="placeholder_edit_habit">Edit habit</string>
     <string name="placeholder_record_progress">Record progress</string>
-    <string name="placeholder_habit_review">Habit review</string>
     <string name="placeholder_retirement">Retire habit</string>
     <string name="placeholder_retired_habits">Retired habits</string>
 </resources>
