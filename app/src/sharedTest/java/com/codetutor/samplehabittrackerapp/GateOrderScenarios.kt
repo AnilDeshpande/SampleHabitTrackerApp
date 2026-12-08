@@ -32,10 +32,14 @@ object GateOrderScenarios {
     private val domainTable = Regex("""\b(habits|occurrences|app_state|badges|notification_events|target_changes)\b""")
     private val us = Locale.US
 
-    class Trace {
-        private val lines: MutableList<String> = Collections.synchronizedList(mutableListOf())
-        fun add(line: String) { lines += line }
-        fun snapshot(): List<String> = synchronized(lines) { lines.toList() }
+    private data class TraceLine(val thread: Thread, val text: String) {
+        override fun toString() = "[${thread.name}] $text"
+    }
+
+    private class Trace {
+        private val lines: MutableList<TraceLine> = Collections.synchronizedList(mutableListOf())
+        fun add(line: String) { lines += TraceLine(Thread.currentThread(), line) }
+        fun snapshot(): List<TraceLine> = synchronized(lines) { lines.toList() }
         fun clear() = lines.clear()
         override fun toString() = snapshot().withIndex().joinToString("\n") { (i, l) -> "%3d  %s".format(i, l) }
     }
@@ -55,21 +59,24 @@ object GateOrderScenarios {
         }, Executor { it.run() })
     }
 
-    private fun List<String>.of(tag: String) = filter { it.startsWith("$tag|") }
-
     /**
-     * The statements of [tag]'s outermost command transaction number [n] (0-based), from its BEGIN to its matching
-     * END, with clock reads in place. Room nests a BEGIN/END around each DAO statement inside a command's
-     * transaction, and its invalidation tracker runs transactions of its own between commands (when, depends on
-     * the platform), so a transaction that only touches the tracker's table is not a command.
+     * Selects the nth completed command for one Room instance. Room's query callback
+     * announces statements before they execute. A background invalidation refresh can
+     * log a BEGIN while a command runs on a different thread, so track nesting on
+     * each executing thread and retain the original indices for the contention checks.
      */
-    private fun List<String>.transaction(tag: String, n: Int): List<String> {
-        val mine = of(tag)
-        val commands = mutableListOf<List<String>>()
+    private fun List<TraceLine>.transaction(tag: String, n: Int): List<IndexedValue<TraceLine>> {
+        val byThread = withIndex().filter { it.value.text.startsWith("$tag|") }.groupBy { it.value.thread }
+        val commands = byThread.values.flatMap { it.completedCommands(tag) }.sortedBy { it.first().index }
+        return commands.getOrNull(n) ?: error("no command transaction $n for $tag in:\n${joinToString("\n")}")
+    }
+
+    private fun List<IndexedValue<TraceLine>>.completedCommands(tag: String): List<List<IndexedValue<TraceLine>>> {
+        val commands = mutableListOf<List<IndexedValue<TraceLine>>>()
         var depth = 0
         var start = -1
-        for (i in mine.indices) {
-            val kind = mine[i].removePrefix("$tag|")
+        for (i in indices) {
+            val kind = this[i].value.text.removePrefix("$tag|")
             if (kind.startsWith("SQL|BEGIN")) {
                 if (depth == 0) start = i
                 depth++
@@ -78,18 +85,23 @@ object GateOrderScenarios {
                 if (depth == 0) continue
                 depth--
                 if (depth == 0) {
-                    val body = mine.subList(start, i + 1)
-                    val statements = body.filter { line ->
-                        val k = line.removePrefix("$tag|SQL|")
-                        line.startsWith("$tag|SQL|") && !k.startsWith("BEGIN") && !k.startsWith("TRANSACTION") && !k.startsWith("END")
+                    val body = subList(start, i + 1)
+                    val statements = body.mapNotNull { entry ->
+                        val line = entry.value.text
+                        if (!line.startsWith("$tag|SQL|")) null
+                        else line.removePrefix("$tag|SQL|").takeUnless {
+                            it.startsWith("BEGIN") || it.startsWith("TRANSACTION") || it.startsWith("END")
+                        }
                     }
                     val trackerOnly = statements.isNotEmpty() && statements.all { it.contains("room_table_modification_log") }
                     if (!trackerOnly) commands += body
                 }
             }
         }
-        return commands.getOrNull(n) ?: error("no command transaction $n for $tag in:\n${this.joinToString("\n")}")
+        return commands
     }
+
+    private fun List<IndexedValue<TraceLine>>.statementText() = map { it.value.text }
 
     /**
      * Inside one transaction: BEGIN, then the gate update, then the clock snapshot, and only then any statement
@@ -128,9 +140,30 @@ object GateOrderScenarios {
             "A|SQL|END TRANSACTION",
         ) + command
 
-        val parsed = trace.transaction("A", 0)
+        val caller = Thread.currentThread()
+        val parsed = trace.map { TraceLine(caller, it) }.transaction("A", 0).statementText()
         assertGateFirst("A", parsed, "contender A")
         assertEquals("the entire outer command is retained", command, parsed)
+    }
+
+    /** An invalidation BEGIN on a different thread must not wrap the next command. */
+    fun interleavedInvalidationBeginDoesNotHideTheNextCommand() {
+        val first = listOf("A|SQL|BEGIN IMMEDIATE TRANSACTION", "A|SQL|$GATE", "A|SQL|END TRANSACTION")
+        val second = listOf(
+            "A|SQL|BEGIN IMMEDIATE TRANSACTION",
+            "A|SQL|BEGIN IMMEDIATE TRANSACTION",
+            "A|SQL|$GATE",
+            "A|SQL|END TRANSACTION",
+            "A|CLOCK|now=2026-10-11T11:00:00Z",
+            "A|SQL|END TRANSACTION",
+        )
+        val caller = Thread.currentThread()
+        val invalidation = Thread("Room invalidation")
+        val trace = first.map { TraceLine(caller, it) } +
+            TraceLine(invalidation, "A|SQL|BEGIN IMMEDIATE TRANSACTION") +
+            second.map { TraceLine(caller, it) }
+
+        assertEquals("the second command survives the invalidation BEGIN", second, trace.transaction("A", 1).statementText())
     }
 
     /** Both gated commands, create and reconcile, on a file-backed WAL database. */
@@ -149,8 +182,8 @@ object GateOrderScenarios {
             fx.repository.reconcile()
 
             val lines = trace.snapshot()
-            assertGateFirst("A", lines.transaction("A", 0), "CreateHabit")
-            assertGateFirst("A", lines.transaction("A", 1), "ReconcileTracking")
+            assertGateFirst("A", lines.transaction("A", 0).statementText(), "CreateHabit")
+            assertGateFirst("A", lines.transaction("A", 1).statementText(), "ReconcileTracking")
             assertEquals("the gate advanced once per command", 2L, fx.count("SELECT version FROM reconciliation_lock"))
         } finally {
             fx.close()
@@ -209,17 +242,19 @@ object GateOrderScenarios {
             assertEquals("no contender fails: $failure\n$trace", null, failure)
 
             val lines = trace.snapshot()
-            assertGateFirst("A", lines.transaction("A", 0), "contender A")
-            assertGateFirst("B", lines.transaction("B", 0), "contender B (waited)")
+            val aCommand = lines.transaction("A", 0)
+            val bCommand = lines.transaction("B", 0)
+            assertGateFirst("A", aCommand.statementText(), "contender A")
+            assertGateFirst("B", bCommand.statementText(), "contender B (waited)")
 
-            val aClock = lines.single { it.startsWith("A|CLOCK|") }
-            val bClock = lines.single { it.startsWith("B|CLOCK|") }
+            val aClock = lines.single { it.text.startsWith("A|CLOCK|") }.text
+            val bClock = lines.single { it.text.startsWith("B|CLOCK|") }.text
             assertEquals("A captured the time at which it held the gate\n$trace", "A|CLOCK|now=$arrival", aClock)
             assertEquals("B captured the later time, after acquiring the gate\n$trace", "B|CLOCK|now=$later", bClock)
 
-            val bBegan = lines.indexOfFirst { it.startsWith("B|SQL|BEGIN") }
-            val aEnded = lines.indexOfLast { it.startsWith("A|SQL|END") }
-            val bGate = lines.indexOf("B|SQL|$GATE")
+            val bBegan = bCommand.first().index
+            val aEnded = aCommand.last().index
+            val bGate = bCommand.single { it.value.text == "B|SQL|$GATE" }.index
             assertTrue("B had arrived before A finished\n$trace", bBegan in 0 until aEnded)
             assertTrue("B updated the gate only after A's transaction ended\n$trace", aEnded < bGate)
             assertEquals("the gate advanced once per gated transaction (create, A, B)", 3L, a.count("SELECT version FROM reconciliation_lock"))

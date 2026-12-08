@@ -13,6 +13,9 @@ class GateOrderDeviceTest {
     @Test fun traceStartingMidInvalidationKeepsTheOuterCommand() =
         GateOrderScenarios.traceStartingMidInvalidationKeepsTheOuterCommand()
 
+    @Test fun interleavedInvalidationBeginDoesNotHideTheNextCommand() =
+        GateOrderScenarios.interleavedInvalidationBeginDoesNotHideTheNextCommand()
+
     @Test fun theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement() =
         GateOrderScenarios.theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement(context)
 
