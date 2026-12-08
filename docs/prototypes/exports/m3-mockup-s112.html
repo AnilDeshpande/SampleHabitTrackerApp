@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit review — S112 design study</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e8eee5; color: #191d18; font-family: Roboto, 'Arial', sans-serif; }
+  .board { width: 1000px; margin: 0 auto; padding: 44px 50px 54px; }
+  .eyebrow { color: #526657; font-size: 12px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+  h1 { font-size: 30px; letter-spacing: -.03em; margin: 9px 0 8px; font-weight: 600; }
+  .subtitle { font-size: 15px; color: #526057; margin: 0 0 30px; }
+  .phones { display: flex; gap: 40px; align-items: flex-start; }
+  .phone { --surface:#f7fbf3; --text:#191d18; --muted:#414941; --primary:#2c6e3f; --on-primary:#fff; --container:#ebefe8; --primary-container:#b2f1bb; --on-container:#00210c; --outline:#c1c9bf; width: 400px; height: 800px; border: 1px solid #aab6a8; border-radius: 30px; overflow: hidden; background: var(--surface); color: var(--text); box-shadow: 0 14px 40px #203d2220; position: relative; }
+  .dark { --surface:#101410; --text:#e0e4db; --muted:#c1c9bf; --primary:#97d5a0; --on-primary:#003919; --container:#1c201b; --primary-container:#1b5330; --on-container:#b2f1bb; --outline:#414941; border-color: #39473b; }
+  .status { height: 33px; padding: 11px 26px 0; display:flex; justify-content:space-between; font-weight:600; font-size:13px; }
+  .status-icons { display:flex; align-items:center; gap:5px; }
+  .status-icons svg { width:16px; height:16px; fill: currentColor; }
+  .bar { display:flex; align-items:center; gap:20px; height:64px; padding:0 24px; font-size:22px; font-weight:500; }
+  .back { width:24px; height:24px; color:var(--text); }
+  main { padding: 25px 24px; }
+  .habit { font-size: 28px; font-weight: 500; letter-spacing:-.02em; margin: 0 0 6px; }
+  .frequency { color: var(--muted); font-size: 15px; margin: 0 0 29px; }
+  .card { background:var(--container); border-radius:20px; padding:22px 20px; }
+  .card-label { font-size:14px; font-weight:600; margin-bottom:14px; }
+  .progress-line { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .amount { font-size:22px; font-weight:500; letter-spacing:-.015em; }
+  .unit { font-size:14px; color:var(--muted); }
+  .track { height:8px; background:var(--outline); border-radius:10px; margin-top:18px; }
+  .button { border:0; background:var(--primary); color:var(--on-primary); border-radius:100px; font-size:14px; font-weight:600; height:46px; padding:0 24px; margin-top:20px; display:inline-flex; align-items:center; gap:9px; }
+  .empty { text-align:center; padding: 65px 12px 0; }
+  .empty-icon { width:64px; height:64px; margin:0 auto 19px; border-radius:50%; display:grid; place-items:center; color:var(--on-container); background:var(--primary-container); }
+  .empty-icon svg { width:30px; height:30px; }
+  .empty h2 { font-size:20px; font-weight:500; margin:0 0 9px; }
+  .empty p { color:var(--muted); font-size:14px; line-height:1.5; margin:0 auto; max-width:240px; }
+  .gesture { position:absolute; bottom:10px; height:4px; width:108px; left:calc(50% - 54px); border-radius:5px; background:var(--text); }
+  .caption { color:#526057; font-size:13px; margin-top:14px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="eyebrow">Habit Tracker · S112</div>
+  <h1>Habit review</h1>
+  <p class="subtitle">No finalized results yet · Material 3 design interpretation</p>
+  <div class="phones">
+    <section><div class="phone">
+      <div class="status"><span>9:41</span><span class="status-icons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h20V4z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 1 8c6-5 16-5 22 0z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h-3V2h-2v2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/></svg></span></div>
+      <div class="bar"><svg class="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12H4m0 0 7-7m-7 7 7 7"/></svg><span>Habit review</span></div>
+      <main><h2 class="habit">Meditation</h2><p class="frequency">Daily</p>
+        <div class="card"><div class="card-label">Today</div><div class="progress-line"><span class="amount">0 / 10 <span class="unit">minutes</span></span></div><div class="track"></div><button class="button" type="button">Record progress</button></div>
+        <div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h3m-3 3h6"/></svg></div><h2>No finalized periods</h2><p>Results appear after a period ends.</p></div>
+      </main><div class="gesture"></div>
+    </div><div class="caption">Light theme</div></section>
+    <section><div class="phone dark">
+      <div class="status"><span>9:41</span><span class="status-icons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h20V4z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 1 8c6-5 16-5 22 0z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h-3V2h-2v2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/></svg></span></div>
+      <div class="bar"><svg class="back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12H4m0 0 7-7m-7 7 7 7"/></svg><span>Habit review</span></div>
+      <main><h2 class="habit">Meditation</h2><p class="frequency">Daily</p>
+        <div class="card"><div class="card-label">Today</div><div class="progress-line"><span class="amount">0 / 10 <span class="unit">minutes</span></span></div><div class="track"></div><button class="button" type="button">Record progress</button></div>
+        <div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h3m-3 3h6"/></svg></div><h2>No finalized periods</h2><p>Results appear after a period ends.</p></div>
+      </main><div class="gesture"></div>
+    </div><div class="caption">Dark theme</div></section>
+  </div>
+</div>
+</body>
+</html>

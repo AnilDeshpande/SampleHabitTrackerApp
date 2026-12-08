@@ -16,4 +16,9 @@ class TrackingRegressionTest {
 
     @Test fun aClockMovedBackRefreshesTheActiveOverviewWhenOnlyTheGateChanges() =
         TrackingScenarios.aClockMovedBackRefreshesTheActiveOverviewWhenOnlyTheGateChanges(context)
+    @Test fun reviewFollowsBoundaryAndTickerOutlivesSubscriber() =
+        TrackingScenarios.reviewFollowsBoundaryAndTickerOutlivesSubscriber(context)
+
+    @Test fun reviewFollowsGateOnlyClockBack() =
+        TrackingScenarios.reviewFollowsGateOnlyClockBack(context)
 }
