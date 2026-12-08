@@ -106,3 +106,18 @@ CI [run 47481082017, attempt 1](https://github.com/AnilDeshpande/SampleHabitTrac
 Fix `30fefb0` waits for the new Review scenario's application coroutine scope to cancel and join before closing Room. My subsequent full host build/test/lint passed (171 tests), and full instrumented suites passed on API 24 and API 36 (78 tests each; platform SQLite 3.9.2 and 3.44.3 respectively). The harness static check passed and `graphify update .` was rerun. These local successes do not establish that the hosted crash is fixed; CI on the new head must verify it. No gate code or gate test was changed.
 
 On 2026-12-05 GitHub read-back at `1f2b8cdfce04a7e572e6daa9a117d87817d93bcd` confirmed the [F-03 follow-up](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#discussion_r4809226886) and updated [F-01/F-05 comment](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7#issuecomment-7432224294). New-head CI was pending at read-back; all inline threads remain open.
+
+### F-01 gate-order follow-up — 2026-12-08
+
+The creator authorized a test repair after [CI run 47482272668](https://github.com/AnilDeshpande/SampleHabitTrackerApp/actions/runs/47482272668) at `4277a3484835c48e92ee70e80704a37bd917cb27`. The host and harness passed. Both API 24 and API 34 finished 77/78, each failing the contender test with the same five-line trace from the gate DAO's nested transaction. The earlier Review test shutdown crash did not recur.
+
+The trace parser counted an `END` even when its `BEGIN` came before `trace.clear()`. Room's asynchronous invalidation refresh can leave this tail at the start of the trace. The resulting negative depth caused the parser to select the nested gate DAO transaction and omit the outer transaction's clock read. Fix `719c19d92ea813beaf6859899eea57fd11646447` ignores an unmatched `END` at depth zero. Production still acquires the gate before capturing the clock. The existing assertions for SQL order, the waiting contender's later timestamp, and the gate version remain in place.
+
+| Evidence | Result |
+| --- | --- |
+| Deterministic replay, before and after | The shared regression replayed a clipped invalidation trace. Before the fix, the host test failed with the same `clock read present. contender A` assertion and five-line fragment as CI. With the guard in place, it retained the outer transaction and passed. |
+| Mutation | Temporarily moving the production reconciliation clock snapshot ahead of gate acquisition failed both real-Room host tests at the gate-before-clock assertion. The mutation was reverted before full verification. |
+| Local host | `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed. 172 tests passed. Lint reported 0 errors, 17 warnings and 1 hint. |
+| Local devices | `habit_api24` (`emulator-5554`): 79/79, platform SQLite 3.9.2, WAL. `pixel2Api36`: 79/79, platform SQLite 3.44.3, WAL. |
+| Harness and graph | `python3 .agents/scripts/check_harness.py` passed static validation. `graphify update .` refreshed the code graph. |
+| Hosted verification and review | The [PR checks](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/7/checks) will capture hosted verification on the published head. Independent re-review and the creator's merge decision follow. |
