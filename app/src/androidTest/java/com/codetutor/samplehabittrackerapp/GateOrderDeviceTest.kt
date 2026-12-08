@@ -10,6 +10,9 @@ import org.junit.runner.RunWith
 class GateOrderDeviceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun traceStartingMidInvalidationKeepsTheOuterCommand() =
+        GateOrderScenarios.traceStartingMidInvalidationKeepsTheOuterCommand()
+
     @Test fun theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement() =
         GateOrderScenarios.theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement(context)
 

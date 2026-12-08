@@ -74,6 +74,8 @@ object GateOrderScenarios {
                 if (depth == 0) start = i
                 depth++
             } else if (kind.startsWith("SQL|END")) {
+                // The invalidation tracker may finish a transaction that began before trace.clear().
+                if (depth == 0) continue
                 depth--
                 if (depth == 0) {
                     val body = mine.subList(start, i + 1)
@@ -105,6 +107,30 @@ object GateOrderScenarios {
         if (firstDomain >= 0) assertTrue("clock snapshot precedes every domain read and write. $message", snapshot < firstDomain)
         assertEquals("exactly one clock snapshot per command. $message", 1, transaction.count { it.startsWith("$tag|CLOCK|") })
         assertEquals("exactly one gate update per command. $message", 1, transaction.count { it == "$tag|SQL|$GATE" })
+    }
+
+    /** Replays a trace captured after Room's invalidation transaction had already begun. */
+    fun traceStartingMidInvalidationKeepsTheOuterCommand() {
+        val command = listOf(
+            "A|SQL|BEGIN IMMEDIATE TRANSACTION",
+            "A|SQL|BEGIN IMMEDIATE TRANSACTION",
+            "A|SQL|$GATE",
+            "A|SQL|SELECT changes()",
+            "A|SQL|TRANSACTION SUCCESSFUL",
+            "A|SQL|END TRANSACTION",
+            "A|CLOCK|now=2026-10-11T10:00:00Z",
+            "A|SQL|SELECT * FROM habits",
+            "A|SQL|TRANSACTION SUCCESSFUL",
+            "A|SQL|END TRANSACTION",
+        )
+        val trace = listOf(
+            "A|SQL|SELECT * FROM room_table_modification_log WHERE invalidated = 1",
+            "A|SQL|END TRANSACTION",
+        ) + command
+
+        val parsed = trace.transaction("A", 0)
+        assertGateFirst("A", parsed, "contender A")
+        assertEquals("the entire outer command is retained", command, parsed)
     }
 
     /** Both gated commands, create and reconcile, on a file-backed WAL database. */

@@ -11,6 +11,9 @@ import org.robolectric.RobolectricTestRunner
 class GateOrderTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
+    @Test fun traceStartingMidInvalidationKeepsTheOuterCommand() =
+        GateOrderScenarios.traceStartingMidInvalidationKeepsTheOuterCommand()
+
     @Test fun theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement() =
         GateOrderScenarios.theGateUpdatePrecedesTheClockSnapshotAndEveryDomainStatement(context)
 
