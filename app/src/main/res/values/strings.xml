@@ -38,6 +38,17 @@
     <string name="review_read_error">Could not load this habit.</string>
     <string name="review_unavailable">This habit is no longer available.</string>
     <string name="review_history_unavailable">Habit history is not available yet.</string>
+    <!-- Retired habits. retired_title, retired_empty_* and retired_back_to_overview are the handoff's draft copy
+         (retired.001, .006, .005 and the S117 button). The loading, error and list-unavailable strings are
+         implementation interpretation (plan D1, D3, D6). -->
+    <string name="retired_title">Retired habits</string>
+    <string name="retired_empty_title">No retired habits</string>
+    <string name="retired_empty_body">Retired habits will remain here for review.</string>
+    <string name="retired_back_to_overview">Back to Overview</string>
+    <string name="retired_loading">Loading retired habits</string>
+    <string name="retired_read_error">Could not load retired habits.</string>
+    <string name="retired_list_unavailable_title">Retired habits are saved</string>
+    <string name="retired_list_unavailable_body">The list of retired habits is not built yet.</string>
 
     <string name="habit_card_title">%1$s · %2$s</string>
     <string name="habit_target_line">%1$s %2$s target</string>
@@ -100,5 +111,4 @@
     <string name="placeholder_edit_habit">Edit habit</string>
     <string name="placeholder_record_progress">Record progress</string>
     <string name="placeholder_retirement">Retire habit</string>
-    <string name="placeholder_retired_habits">Retired habits</string>
 </resources>

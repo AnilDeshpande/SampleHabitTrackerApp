@@ -14,6 +14,7 @@ import com.codetutor.samplehabittrackerapp.R
 import com.codetutor.samplehabittrackerapp.feature.habitform.HabitFormRoute
 import com.codetutor.samplehabittrackerapp.feature.overview.OverviewRoute
 import com.codetutor.samplehabittrackerapp.feature.placeholder.PlaceholderScreen
+import com.codetutor.samplehabittrackerapp.feature.retired.RetiredHabitsRoute
 import com.codetutor.samplehabittrackerapp.feature.review.HabitReviewRoute
 
 /**
@@ -73,7 +74,7 @@ fun HabitTrackerNavHost(
             PlaceholderScreen(stringResource(R.string.placeholder_retirement), back)
         }
         composable(Routes.RETIRED_HABITS) {
-            PlaceholderScreen(stringResource(R.string.placeholder_retired_habits), back)
+            RetiredHabitsRoute(onBack = back)
         }
     }
 }
