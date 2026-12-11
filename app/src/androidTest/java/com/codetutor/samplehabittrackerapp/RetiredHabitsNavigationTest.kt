@@ -101,7 +101,7 @@ class RetiredHabitsNavigationTest {
         }
     }
 
-    @Test fun anExpiredPendingRetirementIsSettledOnEntryAndNeverShownAsEmpty() {
+    @Test fun anExpiredPendingRetirementEndsInTheNotBuiltStateAfterEntryCatchUp() {
         hilt.inject()
         runTest(scheduler) {
             val created = repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created
@@ -114,6 +114,8 @@ class RetiredHabitsNavigationTest {
         }
         withGraph { nav ->
             // Nothing has reconciled yet, so the habit is still pending and Overview is not empty.
+            // Opening the screen requests catch-up. "No retired habits" may show briefly while that catch-up
+            // runs (D4, accepted 2026-12-11); this test asserts only the endpoint: the not-built state.
             waitForText("Retired habits")
             compose.onNodeWithText("Retired habits").performClick()
             waitForText("The list of retired habits is not built yet.")

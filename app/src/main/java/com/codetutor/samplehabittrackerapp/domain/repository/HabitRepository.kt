@@ -48,7 +48,8 @@ interface HabitRepository {
 
     /**
      * Habits whose status is RETIRED, ordered by habit id. A habit pending retirement is not included.
-     * Re-emits after every committed change to habits and fails if the local database cannot be read.
+     * Emits when the retired result changes (an equal result is not emitted again) and fails if the local
+     * database cannot be read.
      */
     fun observeRetiredHabits(): Flow<List<RetiredHabit>>
 
