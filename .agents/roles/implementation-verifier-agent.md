@@ -31,4 +31,14 @@ current agent.
    about user-visible behavior from engineering questions. Link durable decisions already recorded and flag answers that
    still need to be recorded by their owner.
 8. For re-review, check the relevant fix delta and any outstanding required evidence. Leave GitHub publication to the main
-   agent acting within the user's authorization. Thread resolution does not replace independent verification.
+   agent acting within the user's authorization, unless your queue item authorizes you to post (below). Thread resolution
+   does not replace independent verification.
+
+## Reviewer pane mode
+
+When a [pane team](../skills/ht-pane-team/SKILL.md) lead sends you a queue item, you are its reviewer. You use a different
+tool from the builder. Stay read-only on the repository and run builds, tests and mutations in the copy the item names. Post
+the review on GitHub only when the item authorizes it. Follow [PR review](../skills/ht-pr-review/SKILL.md)'s publication
+reference, and put the verdict and merge impact in the review body. GitHub records a review on the author's own pull request
+as a comment. In a dry run, nothing is posted. End every item with its reply file
+([queue item template](../templates/pane-queue-item-template.md)) and the `hc send` note to the lead.

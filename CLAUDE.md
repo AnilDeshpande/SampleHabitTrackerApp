@@ -1,18 +1,10 @@
-# AI Harness
+@AGENTS.md
 
-Before creating, editing, moving, or renaming skills, roles, templates, supporting
-resources, or harness entry points, read the shared [authoring standard](.agents/authoring.md)
-and complete its validation and evidence checklist before handoff.
+# Claude Code notes
 
-Read the shared [AI harness index](.agents/README.md) to select the applicable
-workflow, then follow its linked canonical skill, role, and templates. The index
-is the shared starting point for Claude and Codex; keep workflow routing there
-and method instructions in their existing skills.
-
-For repository orientation, feature planning, implementation impact, debugging,
-code review, test discovery, documentation, architecture, and handoffs, start
-with the shared [Graphify guidance](.agents/skills/ht-graphify/SKILL.md) when a
-current graph is available. Use graph results to locate evidence and verify
-material conclusions against current source. If the graph is unavailable or
-stale, state that limitation and continue with direct inspection. Existing
-workflow decision gates and approved documents retain their authority.
+Claude Code reads the shared agent guide through the import above. Codex reads
+`AGENTS.md` directly, so both tools follow the same rules: the
+[authoring standard](.agents/authoring.md) for harness changes, the
+[AI harness index](.agents/README.md) for workflow routing, and the pane team,
+queue and status-note sections. Keep shared instructions in `AGENTS.md`; add
+text here only when it applies to Claude Code alone.

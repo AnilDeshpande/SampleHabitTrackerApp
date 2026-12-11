@@ -311,6 +311,26 @@ devices, record it, and hand it to a reviewer. The flow, its gates and the per-l
   `.agents/skills/ht-pr-remediation/SKILL.md` to address the findings.
 - To open a new PR, see [step 5 of the implementation phase](#implementation-phase-from-approved-screens-to-a-pull-request).
 
+## Pane team (Herdr)
+
+Deliver an increment with three agent panes in Herdr. The lead plans with the creator and coordinates. A builder pane
+builds and addresses the review. A reviewer pane, on a different tool, reviews. Work and replies pass through a local
+queue under `.herdr/queue/`, and the lead verifies every reply against git, the pull request and CI. The rules that
+every pane follows are in the repository's `AGENTS.md`.
+
+- **Inputs:** The creator's request for the next increment (or a dry run on a named local branch), the approved
+  documents, and the Herdr workspace with the lead pane.
+- **Outputs:** An approved plan committed on the increment branch. Then a reviewed pull request at a verified head, its
+  fixes and re-review, and the creator's merge decision. A dry run ends with a reviewed local branch instead. Queue
+  records stay local.
+- **Instructions:** [Pane team](skills/ht-pane-team/SKILL.md). The builder runs as the
+  [Implementation Engineer](roles/implementation-engineer-agent.md) and the reviewer as the
+  [Implementation Verifier](roles/implementation-verifier-agent.md), each in pane mode.
+- **Template:** [Queue item envelope and reply](templates/pane-queue-item-template.md).
+- **Invoke:** Codex: `$ht-pane-team Plan and deliver the next increment with the pane team.` Claude Code:
+  `/ht-pane-team Dry run the loop on <slice> on the local branch <branch>.`
+- **File fallback:** "Read `.agents/skills/ht-pane-team/SKILL.md` and run the pane team as its lead."
+
 ## Mobile prototyping
 
 Map native Android/iOS screens, states, and navigation before design or building;
