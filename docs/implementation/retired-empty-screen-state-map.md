@@ -10,7 +10,7 @@ contract for this slice; the retained list, retired review and retirement remain
 | Durable | Room `habits` rows with status `RETIRED` | Reloaded; never copied into saved state |
 | Restorable input | None. `RetiredHabitsViewModel` has no saved-state key (LLD) | — |
 | Derived | Empty or not-empty selection, loading and read error, from the observed read and the current operation | Recomputed; never saved |
-| Transient navigation | Back to Overview, a direct navigation callback (not an effect type) | Never restored or replayed |
+| Transient navigation | Back to Overview: a direct navigation callback for the button and the top-bar Back, the NavHost's own pop for system Back (not an effect type) | Never restored or replayed |
 | Visual-only | Scroll | May be lost |
 
 ## Map
@@ -23,7 +23,7 @@ contract for this slice; the retained list, retired review and retirement remain
 | Support (D3) | Loading | Initial read pending | `Loading` | Derived from the operation | — | Compose loading-delay test | Automated on both tiers |
 | Support (D3) | Read failed, Retry | Read throws; user taps Retry | `ReadError` then a fresh read | Derived from the operation | Retry restarts the read | ViewModel failure, retry and recovery tests; Compose test; no false empty state | Automated on both tiers |
 | Support (D4) | Expired pending retirement settled on entry | Screen opens after a deadline passed | `Empty` → `RetainedListUnavailable`; the `Empty` state can be seen while the entry catch-up runs (creator, 2026-12-11) | Derived from the read, which changes once catch-up settles the habit | `requestCatchUp()` on entry; the read does not wait for it | Real-Room coordination test; ViewModel test that catch-up is requested | Automated (host and API 24) |
-| S117 → S118 | Back to Overview | "Back to Overview", top-bar Back or system Back | Direct navigation callback | Transient navigation | Pop to the Overview entry | Compose callback tests for all three; navigation test lands on Overview | Manually on API 24 |
+| S117 → S118 | Back to Overview | "Back to Overview", top-bar Back or system Back | The button and the top-bar Back use the screen's direct navigation callback; system Back is the NavHost's own pop | Transient navigation | Pop to the Overview entry; all three return to the same Overview entry | Compose callback tests for the button and the top-bar Back; navigation tests for all three, system Back by `systemBackReturnsToTheEmptyOverview` | Manually on API 24 |
 
 ## State and effect types
 
@@ -41,7 +41,7 @@ sealed interface RetiredHabitsUiState {
     data object Empty : RetiredHabitsUiState                     // S117
     data object RetainedListUnavailable : RetiredHabitsUiState   // D1; no tracking controls
 }
-// No effect type: Back to Overview is a direct navigation callback from the screen.
+// No effect type: the button and the top-bar Back call the screen's navigation callback; system Back is the NavHost's pop.
 ```
 
 ## Saved-state keys

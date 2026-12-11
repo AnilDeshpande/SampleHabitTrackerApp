@@ -11,7 +11,7 @@ unchanged.
 | Layer | Commit | Result |
 | --- | --- | --- |
 | 1. Domain rules | `71ad440` | `RetiredHabit` read model and a pure `RetiredHabitsSelector`: `Empty` for none, `RetainedListUnavailable(count)` for any retired habit (D1). No Android imports. |
-| 2. Database and repository | `31fe18b` | `HabitDao.retired()` (status `RETIRED` only, ordered by `habitId`) and `HabitRepository.observeRetiredHabits()`, which emits when the retired result changes (re-reads on every committed change to `habits`; an equal result is not emitted again, corrected in review round 1). A mapper rejects a `RETIRED` row with no retirement time. No schema change; the database stays at version 2. |
+| 2. Database and repository | `31fe18b` | `HabitDao.retired()` (status `RETIRED` only, ordered by `habitId`) and `HabitRepository.observeRetiredHabits()`, which emits when the retired result changes (it refreshes on `habits` table invalidation, where a newer refresh may replace one in progress; an equal result is not emitted again; corrected in review rounds 1 and 2). A mapper rejects a `RETIRED` row with no retirement time. No schema change; the database stays at version 2. |
 | 3. Execution and coordination | `171a28a` | No production code: reuses `ForegroundCoordinator.requestCatchUp()` and `TrackingCatchUp`. One shared real-Room scenario proves an expired pending retirement reads as empty until catch-up settles it, then the retired read re-emits it, once. |
 | 4. ViewModels and UI | `1ff2948` | `RetiredHabitsUiState`, `RetiredHabitsViewModel` (no saved-state key; requests catch-up on creation; Loading, ReadError with Retry), stateless `RetiredHabitsScreen`, `RetiredHabitsRoute` wired into the nav graph in place of the placeholder, string resources. `placeholder_retired_habits` removed (D6). |
 
@@ -80,7 +80,7 @@ light, dark, dark at 200% font API 36; S118 dark API 36. They are not committed.
 
 | Decision | Where | Why |
 | --- | --- | --- |
-| The retired read re-emits on invalidation of `habits` only, not `occurrences` or `app_state` | `RoomHabitRepository.observeRetiredHabits()` | The retired list depends only on habit rows; `markRetired` writes `habits`. |
+| The retired read refreshes on invalidation of `habits` only, not `occurrences` or `app_state` | `RoomHabitRepository.observeRetiredHabits()` | The retired list depends only on habit rows; `markRetired` writes `habits`. |
 | A `RETIRED` row without `retiredAtEpochMillis` fails the read instead of being hidden or defaulted | `HabitEntity.toRetiredHabit()` | The schema guard forbids it, so it is corruption; the user sees ReadError, never a false empty list. |
 | Repository read-failure scenario renames the `habits` table | `RepositoryScenarios.retiredHabitsReadFailureSurfacesAsAnError` | Produces a real SQLite error with real Room; no mock. Passes on SQLite 3.9.2 and 3.44.3. |
 | The selector is built inside the ViewModel, not injected | `RetiredHabitsViewModel` | It is a stateless pure class, as `HabitReviewSelector` is in the repository; keeps the Hilt graph unchanged. |
@@ -89,7 +89,7 @@ light, dark, dark at 200% font API 36; S118 dark API 36. They are not committed.
 
 | Choice | Where | Alternative |
 | --- | --- | --- |
-| Back to Overview is a direct callback from the screen (the NavHost pops one entry), with no ViewModel effect type, although the state map lists a "BackToOverview" effect | `RetiredHabitsRoute`, nav graph | A one-shot effect emitted by the ViewModel. Not needed while Back makes no decision; matches the Habit review slice. |
+| The "Back to Overview" button and the top-bar Back use the screen's direct callback, and system Back is the NavHost's own pop; each pops one entry and returns to the same Overview entry. There is no ViewModel effect type, although the state map lists a "BackToOverview" effect | `RetiredHabitsRoute`, nav graph | A one-shot effect emitted by the ViewModel. Not needed while Back makes no decision; matches the Habit review slice. |
 | Back pops one entry rather than popping to the `overview` route by name | `HabitTrackerNavHost` | `popBackStack(Routes.OVERVIEW, false)`. Equivalent today because Overview is the only entry point; revisit when S86 adds another. |
 | The D1 state shows the title "Retired habits are saved" and body "The list of retired habits is not built yet.", plus a "Back to Overview" button | `strings.xml`, `RetiredHabitsScreen` | Different wording, or top-bar Back only. Marked as interpretation copy in `strings.xml`. |
 | Read-error copy "Could not load retired habits." and loading description "Loading retired habits" | `strings.xml` | Different wording; modelled on the Review slice. |
@@ -123,7 +123,7 @@ light, dark, dark at 200% font API 36; S118 dark API 36. They are not committed.
 Reviewer: Codex gpt-6.2-sol, item `review-dry-retired-empty-01`, at `53712cb`. Verdict: PASS WITH FINDINGS, merge-blocking: no.
 The creator answered on 2026-12-11 (given to the lead after the review): accept the brief switch for F-01; accept the D1
 wording, the loading and error wording, the S117 layout as draft copy, Back to Overview as a direct navigation callback
-(all three Back paths), dark mode seen on API 36 only, and the existing Overview copy as built.
+(all three Back paths, as refined in F-06 below), dark mode seen on API 36 only, and the existing Overview copy as built.
 
 | ID | Finding | Creator's answer (2026-12-11) | Fix |
 | --- | --- | --- | --- |
@@ -132,6 +132,15 @@ wording, the loading and error wording, the S117 layout as draft copy, Back to O
 | F-03 | Overview empty-state copy differs from the handoff draft (`overview.063`, `overview.083`). | Left for a separate change later. | None. `strings.xml` is unchanged. |
 | F-04 | Deprecated Hilt and Compose test helpers. | Informational. | None. Keep the real navigation, state and large-font assertions when the helpers are migrated. |
 | Map sync | Back recorded as a direct navigation callback, not an effect type; S117 seen on API 24 light and API 36 light and dark. | Accepted. | `8209a1d`. |
+
+### Re-review and the documents-only fix
+
+Bounded re-review of the fix delta by the same reviewer (Codex gpt-6.2-sol, item `rereview-dry-retired-empty-01`, at `549603a`) closed F-01 to F-04 and raised two documentation-only findings. The creator decided on 2026-12-12: the builder fixes F-05 and F-06 in one documents-only commit that the lead verifies (no further re-review, because no code or test changes), and the branch becomes a pull request against `main`.
+
+| ID | Finding | Creator's decision (2026-12-12) | Fix |
+| --- | --- | --- | --- |
+| F-05 | This record said the retired query "re-reads on every committed change". `RoomHabitRepository.observeRetiredHabits()` uses a Room invalidation flow with `mapLatest`, so a newer refresh may cancel one in progress. | Fix the wording, documents only. | Layer 2 row now says it refreshes on `habits` table invalidation (a newer refresh may replace one in progress) and emits when the retired result changes. The matching interpretation row says "refreshes". The plan has no "re-reads" sentence. |
+| F-06 | The map and this record said all three Back paths use the direct navigation callback. System Back is handled by the NavHost, and has its own test. | Fix the wording, documents only. | The map's S117 → S118 row and state-class row, this record's Back interpretation, and the plan's screen-state line say the button and the top-bar Back use the screen's direct callback and system Back is the NavHost's own pop (`systemBackReturnsToTheEmptyOverview`); all three return to the same Overview entry. |
 
 Verification after the fixes, on `6cf596c` (the later commits change documents only): `./gradlew :app:assembleDebug :app:testDebugUnitTest`
 passed with 191 host tests, 0 failures. `RetiredHabitsNavigationTest` on `habit_api24` (API 24, serial `emulator-5554`,

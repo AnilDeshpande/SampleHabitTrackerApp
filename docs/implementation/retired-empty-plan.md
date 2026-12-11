@@ -73,7 +73,7 @@ command, no schema change, no change to tracking rules.
 ## Screen-state map
 
 See the [screen-state map](retired-empty-screen-state-map.md). State types: `Loading`, `ReadError`,
-`Empty`, `RetainedListUnavailable`. Back to Overview is a direct navigation callback from the screen to the nav graph, not an effect type (review round 1, creator, 2026-12-11).
+`Empty`, `RetainedListUnavailable`. Back to Overview is not an effect type: the button and the top-bar Back use the screen's direct navigation callback, and system Back is the NavHost's own pop; all three return to the same Overview entry (review rounds 1 and 2, creator, 2026-12-11 and 2026-12-12).
 
 ## Design lock
 
