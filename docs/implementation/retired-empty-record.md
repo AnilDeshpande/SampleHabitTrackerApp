@@ -11,7 +11,7 @@ unchanged.
 | Layer | Commit | Result |
 | --- | --- | --- |
 | 1. Domain rules | `71ad440` | `RetiredHabit` read model and a pure `RetiredHabitsSelector`: `Empty` for none, `RetainedListUnavailable(count)` for any retired habit (D1). No Android imports. |
-| 2. Database and repository | `31fe18b` | `HabitDao.retired()` (status `RETIRED` only, ordered by `habitId`) and `HabitRepository.observeRetiredHabits()`, which re-emits on every committed change to `habits`. A mapper rejects a `RETIRED` row with no retirement time. No schema change; the database stays at version 2. |
+| 2. Database and repository | `31fe18b` | `HabitDao.retired()` (status `RETIRED` only, ordered by `habitId`) and `HabitRepository.observeRetiredHabits()`, which emits when the retired result changes (re-reads on every committed change to `habits`; an equal result is not emitted again, corrected in review round 1). A mapper rejects a `RETIRED` row with no retirement time. No schema change; the database stays at version 2. |
 | 3. Execution and coordination | `171a28a` | No production code: reuses `ForegroundCoordinator.requestCatchUp()` and `TrackingCatchUp`. One shared real-Room scenario proves an expired pending retirement reads as empty until catch-up settles it, then the retired read re-emits it, once. |
 | 4. ViewModels and UI | `1ff2948` | `RetiredHabitsUiState`, `RetiredHabitsViewModel` (no saved-state key; requests catch-up on creation; Loading, ReadError with Retry), stateless `RetiredHabitsScreen`, `RetiredHabitsRoute` wired into the nav graph in place of the placeholder, string resources. `placeholder_retired_habits` removed (D6). |
 
@@ -104,7 +104,7 @@ light, dark, dark at 200% font API 36; S118 dark API 36. They are not committed.
   `:app:connectedDebugAndroidTest` on both, so the new tests are picked up without a workflow change.
 - No screen smaller than 1080×1920 exists in the configured profiles; the 200% font scale and scrolling stand in for a
   small screen. Dark mode was seen on API 36 only. Rotation was not checked. The creator's API 34 Pixel 9 was not used.
-- The navigation test `anExpiredPendingRetirementIsSettledOnEntryAndNeverShownAsEmpty` cannot attribute the settlement
+- The navigation test `anExpiredPendingRetirementEndsInTheNotBuiltStateAfterEntryCatchUp` (renamed in review round 1) cannot attribute the settlement
   to the Retired habits screen alone, because Overview also requests catch-up when it opens. The ViewModel tests prove
   the screen's own request.
 - Mutation checks ran in the working copy with restores, not in disposable copies (see above).
@@ -114,9 +114,29 @@ light, dark, dark at 200% font API 36; S118 dark API 36. They are not committed.
 
 | Document and text | Kind | Where handled |
 | --- | --- | --- |
-| [Prototype handoff](../prototypes/HANDOFF.md) copy `overview.063` ("No active habits", S116) and `overview.083` ("Create a habit or browse retired history.") differ from the built Overview empty state ("Start your first habit" / "Create a habit with a measurable target."). Existing, not introduced here. | Substantive for copy: owner decides whether the code or the handoff changes | Not changed; listed for the prototype owner |
-| State map, row S117, "Seen on a device": "API 24 and 36, light and dark" cannot be met for dark on the API 24 image | Sync correction: the cell should say dark on API 36 | Not edited in this increment (approved plan and map); listed for the lead |
-| State map "Transient effect: Back to Overview" and the "One-shot navigation: BackToOverview" type | Sync correction: describe it as a navigation callback (see Interpretations) | Not edited; listed for the lead |
+| [Prototype handoff](../prototypes/HANDOFF.md) copy `overview.063` ("No active habits", S116) and `overview.083` ("Create a habit or browse retired history.") differ from the built Overview empty state ("Start your first habit" / "Create a habit with a measurable target."). Existing, not introduced here. | Substantive for copy: owner decides whether the code or the handoff changes | Not changed. Creator, 2026-12-11 (review round 1, F-03): left for a separate change later |
+| State map, row S117, "Seen on a device": "API 24 and 36, light and dark" cannot be met for dark on the API 24 image | Sync correction: the cell should say dark on API 36 | Done in `8209a1d` (review round 1) |
+| State map "Transient effect: Back to Overview" and the "One-shot navigation: BackToOverview" type | Sync correction: describe it as a navigation callback (see Interpretations) | Done in `8209a1d` (review round 1) |
+
+## Review round 1
+
+Reviewer: Codex gpt-6.2-sol, item `review-dry-retired-empty-01`, at `53712cb`. Verdict: PASS WITH FINDINGS, merge-blocking: no.
+The creator answered on 2026-12-11 (given to the lead after the review): accept the brief switch for F-01; accept the D1
+wording, the loading and error wording, the S117 layout as draft copy, Back to Overview as a direct navigation callback
+(all three Back paths), dark mode seen on API 36 only, and the existing Overview copy as built.
+
+| ID | Finding | Creator's answer (2026-12-11) | Fix |
+| --- | --- | --- | --- |
+| F-01 | The entry catch-up request does not hold the first read, so "No retired habits" can show before the settled not-built state; the navigation test name claimed "never shown as empty". | Accept the brief switch. No production change. | `6cf596c` renames the test to `anExpiredPendingRetirementEndsInTheNotBuiltStateAfterEntryCatchUp` and corrects its comment. `8209a1d` appends the answer to D4 in the plan and corrects the D4, layer 3 and map wording. |
+| F-02 | `observeRetiredHabits()` is described as re-emitting after every committed change, but `distinctUntilChanged()` suppresses equal results. | Not asked; a wording fix with no behaviour change. | `6cf596c` corrects the KDoc. `8209a1d` corrects the plan's scope row. |
+| F-03 | Overview empty-state copy differs from the handoff draft (`overview.063`, `overview.083`). | Left for a separate change later. | None. `strings.xml` is unchanged. |
+| F-04 | Deprecated Hilt and Compose test helpers. | Informational. | None. Keep the real navigation, state and large-font assertions when the helpers are migrated. |
+| Map sync | Back recorded as a direct navigation callback, not an effect type; S117 seen on API 24 light and API 36 light and dark. | Accepted. | `8209a1d`. |
+
+Verification after the fixes, on `6cf596c` (the later commits change documents only): `./gradlew :app:assembleDebug :app:testDebugUnitTest`
+passed with 191 host tests, 0 failures. `RetiredHabitsNavigationTest` on `habit_api24` (API 24, serial `emulator-5554`,
+started and stopped by this pane): 4 tests, 0 failures, including the renamed one. The full instrumented suites were not
+rerun: the change renames one test and edits a comment and a KDoc. No push, no pull request.
 
 ## Next increment
 
