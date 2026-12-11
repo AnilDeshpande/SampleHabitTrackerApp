@@ -22,6 +22,7 @@ class RoomHabitRepositoryTest {
     @Test fun retiredHabitsReEmitWhenAHabitBecomesRetired() = runBlocking { RepositoryScenarios.retiredHabitsReEmitWhenAHabitBecomesRetired(fx) }
     @Test fun retiredHabitsAreOrderedByHabitId() = runBlocking { RepositoryScenarios.retiredHabitsAreOrderedByHabitId(fx) }
     @Test fun retiredHabitsReadFailureSurfacesAsAnError() = runBlocking { RepositoryScenarios.retiredHabitsReadFailureSurfacesAsAnError(fx) }
+    @Test fun catchUpSettlesAnExpiredPendingRetirementIntoTheRetiredRead() = runBlocking { RepositoryScenarios.catchUpSettlesAnExpiredPendingRetirementIntoTheRetiredRead(fx) }
     private lateinit var fx: RepositoryFixture
 
     @Before fun setUp() { fx = RepositoryFixture(ApplicationProvider.getApplicationContext()) }

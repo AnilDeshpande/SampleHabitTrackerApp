@@ -27,6 +27,7 @@ class RepositoryDeviceTest {
     @Test fun retiredHabitsReEmitWhenAHabitBecomesRetired() = run(RepositoryScenarios::retiredHabitsReEmitWhenAHabitBecomesRetired)
     @Test fun retiredHabitsAreOrderedByHabitId() = run(RepositoryScenarios::retiredHabitsAreOrderedByHabitId)
     @Test fun retiredHabitsReadFailureSurfacesAsAnError() = run(RepositoryScenarios::retiredHabitsReadFailureSurfacesAsAnError)
+    @Test fun catchUpSettlesAnExpiredPendingRetirementIntoTheRetiredRead() = run(RepositoryScenarios::catchUpSettlesAnExpiredPendingRetirementIntoTheRetiredRead)
     @get:Rule val testName = TestName()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var fileName: String

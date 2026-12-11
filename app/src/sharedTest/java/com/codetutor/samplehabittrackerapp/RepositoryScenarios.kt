@@ -394,4 +394,20 @@ object RepositoryScenarios {
         val failure = runCatching { withTimeout(10_000) { fx.repository.observeRetiredHabits().first() } }.exceptionOrNull()
         assertTrue("the read must fail, not report an empty list: $failure", failure != null && failure !is kotlinx.coroutines.TimeoutCancellationException)
     }
+
+    /** Plan D4: entering Retired habits asks for catch-up, so an expired pending retirement is settled before it is read. */
+    suspend fun catchUpSettlesAnExpiredPendingRetirementIntoTheRetiredRead(fx: RepositoryFixture) = coroutineScope {
+        val created = fx.create() as CreateHabitResult.Created
+        val deadline = fx.clock.instant.toEpochMilli() + 10_000
+        fx.makePending(created.habitId, deadline)
+        fx.at("2026-10-11T10:01:00Z") // the deadline has passed, but nothing has settled it yet
+        assertEquals("an expired but unsettled retirement is not yet retired", emptyList<RetiredHabit>(), fx.retired())
+
+        val settled = async { withTimeout(10_000) { fx.repository.observeRetiredHabits().first { it.isNotEmpty() } } }
+        val summary = TrackingCatchUp(fx.repository).run()
+        assertEquals(1, summary.retiredCount)
+        assertEquals(listOf(RetiredHabit(created.habitId, "Meditation", Frequency.DAILY, deadline)), settled.await())
+        assertEquals("catch-up settles it exactly once", 0, TrackingCatchUp(fx.repository).run().retiredCount)
+        assertEquals(1, fx.retired().size)
+    }
 }
