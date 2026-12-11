@@ -6,7 +6,8 @@ description: Review an existing Android pull request against approved documents,
 # Pull request review
 
 Use the [Implementation Verifier role](../../roles/implementation-verifier-agent.md) for independent review. The reviewer works
-read-only on the checkout and PR. The main agent handles publication when the user has authorized it. For code changes after
+read-only on the checkout and PR. The main agent handles publication when the user has authorized it. In a
+[pane team](../ht-pane-team/SKILL.md), the reviewer pane publishes when its queue item authorizes it. For code changes after
 review use [PR remediation](../ht-pr-remediation/SKILL.md). For a standalone device check use
 [emulator validation](../ht-emulator-validation/SKILL.md).
 

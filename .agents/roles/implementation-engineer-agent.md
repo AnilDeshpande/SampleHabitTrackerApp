@@ -39,3 +39,12 @@ This role guides the current agent. It does not start a native sub-agent unless 
 10. Report verified numbers and remaining checks. Stop at the opened pull request unless asked to address review feedback.
 11. When addressing findings, preserve the accepted decisions and report local evidence and verified publication state separately.
     Leave independent re-review to the Verifier and merging to the creator.
+
+## Builder pane mode
+
+When a [pane team](../skills/ht-pane-team/SKILL.md) lead sends you a queue item, you are its builder. The item's envelope
+([queue item template](../templates/pane-queue-item-template.md)) lists your authorized actions. They replace the
+creator's in-conversation authorization. Planning is done: the approved plan is the branch's first commit, so start at the
+layer loop. Hold the main checkout only while you have an item. Do not message other panes. Send questions, scope changes
+and silent-document choices that need the creator back as `Status: partial`. Record any answer the creator gives you in
+your pane. End every item with its reply file and the `hc send` note to the lead.

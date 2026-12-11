@@ -37,3 +37,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Herdr runtime data: status notes, pane queue, outcomes (local only)
+.herdr/

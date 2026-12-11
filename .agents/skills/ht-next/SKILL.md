@@ -17,7 +17,9 @@ This skill is read-only: do not create or edit files, change branches, commit, f
 2. Identify the intended increment and branch from the request and evidence. If several are plausible, or the checkout and requested work disagree, ask the creator to select one. Do not pick an increment, PR or review round by recency alone.
 3. Use read-only `gh pr view` and, when needed, `gh api` to inspect PR state, base, head, review rounds, findings and thread resolution. Record command failures. If access fails, remote state is unknown: do not infer that no PR or review exists, findings are resolved, or a merge happened. Historical records are evidence at their recorded date and SHA, not proof of current remote state.
 4. Check whether the plan explicitly records creator approval and who approved it. A draft is not approved. Missing, conflicting or ambiguous approval requires a question to the creator. A saved file or commit alone does not establish approval. Check design, device, test and record evidence before advancing a gate. Ask when material evidence conflicts or is absent.
-5. Compare the PR head with the head actually reviewed and examine findings and resolution. A different SHA means re-review is due; it does not prove fixes exist or are correct. A review at the current head does not alone establish findings are resolved. Treat uncommitted changes separately from the pinned head.
+5. When `.herdr/queue/` exists (a [pane team](../ht-pane-team/SKILL.md) is running), list sent items without a reply and
+   read the latest replies. They are claims about work in flight, to verify like any other evidence.
+6. Compare the PR head with the head actually reviewed and examine findings and resolution. A different SHA means re-review is due; it does not prove fixes exist or are correct. A review at the current head does not alone establish findings are resolved. Treat uncommitted changes separately from the pinned head.
 
 ## Route by evidence
 
