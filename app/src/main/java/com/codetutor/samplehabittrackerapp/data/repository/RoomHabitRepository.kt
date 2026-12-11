@@ -6,8 +6,10 @@ import com.codetutor.samplehabittrackerapp.core.time.snapshot
 import com.codetutor.samplehabittrackerapp.data.local.DatabaseProvider
 import com.codetutor.samplehabittrackerapp.data.local.entity.HabitEntity
 import com.codetutor.samplehabittrackerapp.data.local.toDomain
+import com.codetutor.samplehabittrackerapp.data.local.toRetiredHabit
 import com.codetutor.samplehabittrackerapp.domain.model.HabitStatus
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.RetiredHabit
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.repository.ReconcileSummary
@@ -73,6 +75,17 @@ class RoomHabitRepository @Inject constructor(
                         snapshot = clock.snapshot(),
                     )
                 }
+                .distinctUntilChanged(),
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeRetiredHabits(): Flow<List<RetiredHabit>> = flow {
+        val db = provider.get()
+        emitAll(
+            db.invalidationTracker
+                .createFlow("habits")
+                .mapLatest { db.habitDao().retired().map { it.toRetiredHabit() } }
                 .distinctUntilChanged(),
         )
     }

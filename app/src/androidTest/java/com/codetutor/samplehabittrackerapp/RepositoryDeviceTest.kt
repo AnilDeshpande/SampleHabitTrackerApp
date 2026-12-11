@@ -22,6 +22,11 @@ class RepositoryDeviceTest {
     @Test fun reviewObservesSelectedHabitAndFinalization() = run(RepositoryScenarios::reviewObservesSelectedHabitAndFinalization)
     @Test fun reviewReflectsForegroundCatchUp() = run(RepositoryScenarios::reviewReflectsForegroundCatchUp)
     @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = run(RepositoryScenarios::reviewBecomesUnavailableWhenHabitIsNoLongerActive)
+    @Test fun retiredHabitsAreEmptyForAnEmptyDatabase() = run(RepositoryScenarios::retiredHabitsAreEmptyForAnEmptyDatabase)
+    @Test fun retiredHabitsExcludeActiveAndPendingRetirement() = run(RepositoryScenarios::retiredHabitsExcludeActiveAndPendingRetirement)
+    @Test fun retiredHabitsReEmitWhenAHabitBecomesRetired() = run(RepositoryScenarios::retiredHabitsReEmitWhenAHabitBecomesRetired)
+    @Test fun retiredHabitsAreOrderedByHabitId() = run(RepositoryScenarios::retiredHabitsAreOrderedByHabitId)
+    @Test fun retiredHabitsReadFailureSurfacesAsAnError() = run(RepositoryScenarios::retiredHabitsReadFailureSurfacesAsAnError)
     @get:Rule val testName = TestName()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var fileName: String

@@ -1,6 +1,7 @@
 package com.codetutor.samplehabittrackerapp.domain.repository
 
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.RetiredHabit
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputErrors
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
@@ -44,6 +45,12 @@ interface HabitRepository {
     /** Review uses the same transactionally consistent, invalidation-aware snapshot as Overview. */
     fun observeHabitReview(habitId: Long): Flow<HabitReviewSelection> =
         observeOverview().map { HabitReviewSelector().select(it, habitId) }.distinctUntilChanged()
+
+    /**
+     * Habits whose status is RETIRED, ordered by habit id. A habit pending retirement is not included.
+     * Re-emits after every committed change to habits and fails if the local database cannot be read.
+     */
+    fun observeRetiredHabits(): Flow<List<RetiredHabit>>
 
     suspend fun reconcile(): ReconcileSummary
 

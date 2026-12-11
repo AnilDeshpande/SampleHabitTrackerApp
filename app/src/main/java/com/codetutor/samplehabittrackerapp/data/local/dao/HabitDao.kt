@@ -17,6 +17,10 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE status = 'ACTIVE' ORDER BY habitId")
     suspend fun active(): List<HabitEntity>
 
+    /** Only status RETIRED counts; a pending retirement is still on Overview (plan D2). Ordered for determinism (D7). */
+    @Query("SELECT * FROM habits WHERE status = 'RETIRED' ORDER BY habitId")
+    suspend fun retired(): List<HabitEntity>
+
     @Query(
         "SELECT * FROM habits WHERE status = 'PENDING_RETIREMENT' " +
             "AND retirementDeadlineEpochMillis <= :nowEpochMillis ORDER BY habitId",

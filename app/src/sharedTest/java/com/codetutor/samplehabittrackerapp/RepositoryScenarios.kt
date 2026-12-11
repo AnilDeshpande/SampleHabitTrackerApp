@@ -5,6 +5,7 @@ import com.codetutor.samplehabittrackerapp.domain.model.CurrentStatus
 import com.codetutor.samplehabittrackerapp.domain.model.Frequency
 import com.codetutor.samplehabittrackerapp.domain.model.OccurrenceResult
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.RetiredHabit
 import com.codetutor.samplehabittrackerapp.domain.model.Weekdays
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.rules.DecimalError
@@ -331,5 +332,66 @@ object RepositoryScenarios {
         val becomesNonEmpty = async { withTimeout(10_000) { fx.repository.observeOverview().first { !it.isEmpty } } }
         fx.create()
         assertEquals("Meditation", becomesNonEmpty.await().habits.single().name)
+    }
+
+    // --- Retired habits read (empty Retired habits increment) ---
+
+    private suspend fun RepositoryFixture.retired(): List<RetiredHabit> = repository.observeRetiredHabits().first()
+
+    /** Marks a habit pending retirement the way a later retirement command will: status and deadline together. */
+    private suspend fun RepositoryFixture.makePending(habitId: Long, deadlineEpochMillis: Long) =
+        exec("UPDATE habits SET status = 'PENDING_RETIREMENT', retirementDeadlineEpochMillis = ? WHERE habitId = ?", deadlineEpochMillis, habitId)
+
+    suspend fun retiredHabitsAreEmptyForAnEmptyDatabase(fx: RepositoryFixture) {
+        assertEquals(emptyList<RetiredHabit>(), fx.retired())
+    }
+
+    suspend fun retiredHabitsExcludeActiveAndPendingRetirement(fx: RepositoryFixture) {
+        val active = fx.create(raw(name = "Reading")) as CreateHabitResult.Created
+        val pending = fx.create(raw(name = "Meditation")) as CreateHabitResult.Created
+        fx.makePending(pending.habitId, fx.clock.instant.toEpochMilli() + Duration.ofDays(10).toMillis())
+        assertEquals(listOf("ACTIVE", "PENDING_RETIREMENT"), fx.strings("SELECT status FROM habits ORDER BY habitId").sorted())
+        assertEquals("a pending retirement is not yet retired", emptyList<RetiredHabit>(), fx.retired())
+        assertTrue(active.habitId != pending.habitId)
+    }
+
+    suspend fun retiredHabitsReEmitWhenAHabitBecomesRetired(fx: RepositoryFixture) = coroutineScope {
+        val created = fx.create() as CreateHabitResult.Created
+        fx.create(raw(name = "Reading"))
+        val deadline = fx.clock.instant.toEpochMilli() + 10_000
+        fx.makePending(created.habitId, deadline)
+        assertEquals(emptyList<RetiredHabit>(), fx.retired())
+
+        val becomesRetired = async { withTimeout(10_000) { fx.repository.observeRetiredHabits().first { it.isNotEmpty() } } }
+        fx.at("2026-10-11T10:01:00Z")
+        val settled = fx.repository.reconcile()
+        assertEquals(1, settled.retiredCount)
+        assertEquals(listOf(RetiredHabit(created.habitId, "Meditation", Frequency.DAILY, deadline)), becomesRetired.await())
+    }
+
+    suspend fun retiredHabitsAreOrderedByHabitId(fx: RepositoryFixture) {
+        val first = fx.create(raw(name = "Meditation")) as CreateHabitResult.Created
+        val second = fx.create(raw(name = "Reading", frequency = Frequency.WEEKLY)) as CreateHabitResult.Created
+        // The later habit retires earlier: ordering follows the id, not the retirement time.
+        val now = fx.clock.instant.toEpochMilli()
+        fx.makePending(first.habitId, now + 20_000)
+        fx.makePending(second.habitId, now + 10_000)
+        fx.at("2026-10-11T10:01:00Z")
+        assertEquals(2, fx.repository.reconcile().retiredCount)
+        assertEquals(
+            listOf(
+                RetiredHabit(first.habitId, "Meditation", Frequency.DAILY, now + 20_000),
+                RetiredHabit(second.habitId, "Reading", Frequency.WEEKLY, now + 10_000),
+            ),
+            fx.retired(),
+        )
+    }
+
+    suspend fun retiredHabitsReadFailureSurfacesAsAnError(fx: RepositoryFixture) {
+        fx.create()
+        assertEquals(emptyList<RetiredHabit>(), fx.retired())
+        fx.exec("ALTER TABLE habits RENAME TO habits_moved")
+        val failure = runCatching { withTimeout(10_000) { fx.repository.observeRetiredHabits().first() } }.exceptionOrNull()
+        assertTrue("the read must fail, not report an empty list: $failure", failure != null && failure !is kotlinx.coroutines.TimeoutCancellationException)
     }
 }

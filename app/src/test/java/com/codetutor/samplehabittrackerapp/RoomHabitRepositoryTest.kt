@@ -17,6 +17,11 @@ class RoomHabitRepositoryTest {
     @Test fun reviewObservesSelectedHabitAndFinalization() = runBlocking { RepositoryScenarios.reviewObservesSelectedHabitAndFinalization(fx) }
     @Test fun reviewReflectsForegroundCatchUp() = runBlocking { RepositoryScenarios.reviewReflectsForegroundCatchUp(fx) }
     @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = runBlocking { RepositoryScenarios.reviewBecomesUnavailableWhenHabitIsNoLongerActive(fx) }
+    @Test fun retiredHabitsAreEmptyForAnEmptyDatabase() = runBlocking { RepositoryScenarios.retiredHabitsAreEmptyForAnEmptyDatabase(fx) }
+    @Test fun retiredHabitsExcludeActiveAndPendingRetirement() = runBlocking { RepositoryScenarios.retiredHabitsExcludeActiveAndPendingRetirement(fx) }
+    @Test fun retiredHabitsReEmitWhenAHabitBecomesRetired() = runBlocking { RepositoryScenarios.retiredHabitsReEmitWhenAHabitBecomesRetired(fx) }
+    @Test fun retiredHabitsAreOrderedByHabitId() = runBlocking { RepositoryScenarios.retiredHabitsAreOrderedByHabitId(fx) }
+    @Test fun retiredHabitsReadFailureSurfacesAsAnError() = runBlocking { RepositoryScenarios.retiredHabitsReadFailureSurfacesAsAnError(fx) }
     private lateinit var fx: RepositoryFixture
 
     @Before fun setUp() { fx = RepositoryFixture(ApplicationProvider.getApplicationContext()) }
