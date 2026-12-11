@@ -330,6 +330,7 @@ every pane follows are in the repository's `AGENTS.md`.
 - **Invoke:** Codex: `$ht-pane-team Plan and deliver the next increment with the pane team.` Claude Code:
   `/ht-pane-team Dry run the loop on <slice> on the local branch <branch>.`
 - **File fallback:** "Read `.agents/skills/ht-pane-team/SKILL.md` and run the pane team as its lead."
+- **Why it is shaped this way:** [pane team dry run retro](../docs/retros/pane-team-dry-run-retro-2026-12-12.md).
 
 ## Mobile prototyping
 
