@@ -272,11 +272,12 @@ devices, record it, and hand it to a reviewer. The flow, its gates and the per-l
   [Verification handoff prompt](templates/increment-verification-prompt-template.md) ·
   [Verification report](templates/increment-verification-report-template.md).
 - **Why these exist:** [implementation upskill retro](../docs/retros/android-implementation-upskill-retro-2026-11-13.md) and the
-  Increment 1 review lessons recorded on the increment branch.
+  Increment 1 review lessons recorded on the increment branch. Screen mockups at planning:
+  [pane team dry run upskill retro](../docs/retros/pane-team-dry-run-upskill-retro-2026-12-12.md#the-missing-mockup).
 
 | Step | Skill | Use for | Output |
 | --- | --- | --- | --- |
-| 1 | [Increment Planning](skills/ht-increment-planning/SKILL.md) | Approved screens to an approved plan: scope cut by journey, state map, design lock, decisions | Increment plan and screen-state map in `docs/implementation/` |
+| 1 | [Increment Planning](skills/ht-increment-planning/SKILL.md) | Approved screens to an approved plan: scope cut by journey, state map, screen mockups, decisions | Increment plan and screen-state map in `docs/implementation/`; approved mockups in `docs/prototypes/exports/` |
 | 2 | [Increment Implementation](skills/ht-increment-implementation/SKILL.md) | The layered build and the whole flow, one commit per layer on a feature branch | Commits, tests with mutation checks, increment record |
 | 3 | [Screen Implementation](skills/ht-screen-implementation/SKILL.md) | Layer 4: state types, ViewModels, Compose screens, navigation with placeholders, tests on the smallest screen | UI layer and its tests |
 | 4 | [Emulator Validation](skills/ht-emulator-validation/SKILL.md) | Device checks, including a read-only independent device check, and Android Studio diagnosis | Device and IDE evidence |
@@ -330,6 +331,7 @@ every pane follows are in the repository's `AGENTS.md`.
 - **Invoke:** Codex: `$ht-pane-team Plan and deliver the next increment with the pane team.` Claude Code:
   `/ht-pane-team Dry run the loop on <slice> on the local branch <branch>.`
 - **File fallback:** "Read `.agents/skills/ht-pane-team/SKILL.md` and run the pane team as its lead."
+- **Why it is shaped this way:** [pane team dry run upskill retro](../docs/retros/pane-team-dry-run-upskill-retro-2026-12-12.md).
 
 ## Mobile prototyping
 

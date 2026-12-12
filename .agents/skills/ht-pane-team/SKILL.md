@@ -76,27 +76,38 @@ Every sent prompt is a body plus the envelope from the [queue item template](../
 
 1. **Orient.** Read your checkpoint, `.herdr/team.md` and any sent item without a reply. Run the
    [navigator](../ht-next/SKILL.md). Check `hc ls` for the panes it names.
-2. **Plan.** Run [increment planning](../ht-increment-planning/SKILL.md) with the creator in this pane. With the plan
-   approval, ask which tool builds and which actions the builder may take: push the branch and open the pull request,
-   reply to review threads. Then, with no builder holding the checkout, branch from an up-to-date `main` as the plan
-   names, save the plan and screen-state map, and commit them as the branch's first commit.
-3. **Start the panes.** Start a new builder pane, and a reviewer pane if none matches the rule above, as children of
-   this pane (see [Starting panes and report-back](#starting-panes-and-report-back)). Confirm with `hc get <terminal>`
-   that the agent started and received its first prompt. Write the agent's first checkpoint (its `Agent:` line, the item
-   as `Task:`) if it has not, and record the pane in `.herdr/team.md`.
+2. **Plan.** Run [increment planning](../ht-increment-planning/SKILL.md) with the creator in this pane, including
+   its light and dark mockup of every included screen. Show the creator the mockup pictures with the plan; nothing goes
+   to a builder until the creator has approved both. With the plan approval, ask which tool builds and which actions
+   the builder may take: push the branch and open the pull request, reply to review threads. Before asking for
+   approval, check that the plan and the screen-state map say the same thing about every decision. Then, with no
+   builder holding the checkout, branch from an up-to-date `main` as the plan names, save the plan, the screen-state
+   map and the approved mockups, and commit them as the branch's first commit.
+3. **Start the panes.** Start a new builder pane. Start the reviewer pane when its first item is ready, unless one that
+   matches the rule above is already running. Start each as a child of this pane (see
+   [Starting panes and report-back](#starting-panes-and-report-back)). Confirm with `hc get <terminal>` that the agent
+   started and received its first prompt. Write the agent's first checkpoint (its `Agent:` line, the item as `Task:`)
+   if it has not, and record the pane in `.herdr/team.md`.
 4. **Hand out the build.** Write the sent prompt to the queue and deliver it (as the first prompt, or with `hc send`).
+   The build item names the approved mockups as the look to build.
 5. **Wait.** The worker ends each item with the report line, which reaches this pane as
    `Herdr: your helper ... reports: Reply ready: <id> (<status>) Details: <reply file>`. Do not poll.
 6. **Verify the build.** Read the reply. Check the branch and commits, the pull request (base, head, body against the
    increment record), CI on the head, the test counts the reply cites, and that the scope matches the plan. Look at the
-   diff for changes the reply does not mention.
-7. **Review.** Send the review item. When it replies, check that the review is posted at the pinned head (`gh pr view`),
+   diff for changes the reply does not mention. Local result files older than the last code commit are not evidence
+   for it; say so in the review item. Check the pull request body for local file paths and for promises of actions the
+   builder was not authorized to take (for example a comment it may not post), and correct them. Compare the
+   builder's screenshots with the approved mockups and list any difference for the review.
+7. **Review.** Send the review item; it names the approved mockups, and the reviewer checks the built screens against
+   them. When it replies, check that the review is posted at the pinned head (`gh pr view`),
    and read the verdict, the findings and their merge impact.
 8. **Ask.** Report the verdict to the creator and ask for any product decisions the review raised.
 9. **Fix.** Send the address item with the findings and the creator's answers. Verify the fix commits, the thread
    replies and CI.
 10. **Re-review.** When the fix delta changes production code or tests, send a re-review item bounded to that delta and
-    the open findings. Otherwise verify it yourself and say so.
+    the open findings. Otherwise verify it yourself and say so. A re-review may raise new findings in the fix delta:
+    report them to the creator. A documents-only fix for them is verified by you, with no further re-review; a fix that
+    changes production code or tests gets one more bounded re-review.
 11. **Merge gate.** Report the head, CI, the verdicts and any open threads, and wait. The creator merges. Confirm the
     merge with `gh pr view` before going on.
 12. **Reset.** Ask the builder to finish its checkpoint, then close its pane (`herdr-app do pane.close --pane <id>`)
@@ -114,6 +125,11 @@ A dry run tries the loop on a small slice without touching GitHub. The creator n
 - The fix and re-review rounds run on the same branch.
 - What happens to the branch afterwards is the creator's decision. Record what the dry run showed and propose
   changes to this method through the [authoring standard](../../authoring.md).
+- **Publishing a dry run.** When the creator turns the branch into a pull request, send the builder an item that
+  authorizes the push and the pull request through [pull request handoff](../ht-pr-handoff/SKILL.md) and asks it to
+  wait for the checks. Verify as in step 6. Then send the reviewer an item to publish its existing local review as one
+  `COMMENT` review at the final head: it first confirms what changed since its last review, and the review says that
+  the rounds ran locally and which commits it did not review itself.
 
 ## Starting panes and report-back
 

@@ -33,6 +33,11 @@ prompt as `.herdr/queue/sent/<id>.md`. The worker answers with a reply in the fo
 
 ## Reply
 
+Status values: `completed` when the item's work is done, even if questions for the creator remain (list them under
+Questions and decisions); `partial` when the work stopped short and waits on an answer; `blocked` when it could not
+start or go on (for example the checkout or the pull request did not match the item); `failed` when it ran and did not
+succeed.
+
 ```markdown
 Status: completed | partial | blocked | failed
 PR: #<N> at <full head SHA>            (build and address items; "none, dry run at <SHA>" in a dry run)

@@ -12,11 +12,16 @@ Material 3 baseline (HANDOFF.md § 6).
 
 ## Reference renders
 
-Mockups of S1 and S2 only; they are an interpretation of the sketch, not pixel specs. Other
-screens follow the same tokens and are designed as they are built.
+Mockups are an interpretation of the sketch, not pixel specs. Other screens follow the same
+tokens. From 2026-12-12 (creator's decision), each increment's plan renders light and dark mockups of
+every screen it builds and the creator approves them before the build starts (see
+[increment planning](../../../.agents/skills/ht-increment-planning/SKILL.md#4-design-lock)); those
+mockups are saved beside these files.
 
 - [m3-mockup-s1-s2.png](../exports/m3-mockup-s1-s2.png): S1 and S2, light and dark.
 - [m3-mockup-s1-s2.html](../exports/m3-mockup-s1-s2.html): source of that render.
+- [m3-mockup-s112.png](../exports/m3-mockup-s112.png) and [its source](../exports/m3-mockup-s112.html): S112,
+  approved with the empty habit review plan.
 - [sketch-S1-overview-empty.png](../exports/sketch-S1-overview-empty.png) and
   [sketch-S2-create-habit-daily.png](../exports/sketch-S2-create-habit-daily.png): the original
   hand-drawn pages.

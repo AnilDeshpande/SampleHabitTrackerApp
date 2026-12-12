@@ -44,7 +44,9 @@ Link the filled [screen-state map](screen-state-map-template.md), or summarize i
 
 ## Design lock
 
-Palette and tokens, dynamic colour decision, reference renders, and what is still open.
+Palette and tokens, dynamic colour decision, and what is still open. The mockup of every included screen
+(`docs/prototypes/exports/m3-mockup-<S-numbers>.png`, light and dark, each layout-changing state), approved with
+this plan, or the creator's recorded answer that a screen needs none.
 
 ## Device tiers
 

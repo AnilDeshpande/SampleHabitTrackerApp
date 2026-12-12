@@ -20,7 +20,7 @@ repository-local skill.
 | Phase | Skill | Gate to leave it |
 | --- | --- | --- |
 | 0. Intake and preflight | [planning](../ht-increment-planning/SKILL.md), with [audit](../ht-foundation-audit/SKILL.md) for an unfamiliar repository | Screens named; documents read; environment and IDE state known; branch is not `main` |
-| 1. Plan | [planning](../ht-increment-planning/SKILL.md) | Plan, state map, design lock and decisions approved and saved |
+| 1. Plan | [planning](../ht-increment-planning/SKILL.md) | Plan, state map, screen mockups and decisions approved and saved |
 | 2. Layers 1 to 3 | this skill | Per layer: named tests green, a mutation check, device evidence where SQL is involved, one commit |
 | 3. Layer 4 | [screens](../ht-screen-implementation/SKILL.md) | ViewModel and Compose tests green on every tier, including the smallest screen |
 | 4. Look at it | [emulator validation](../ht-emulator-validation/SKILL.md) | Every included state seen on a device; process death, dark mode and large font checked |

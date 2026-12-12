@@ -1,6 +1,6 @@
 ---
 name: ht-increment-planning
-description: "Turn a set of approved prototype screens (S-numbers) into an increment plan before any code: a scope cut by journey, a bottom-up layer plan taken from the architecture and LLD, a screen-state map with the UI state models, a design-lock check, a register of interpretations, and the creator's decisions in one table. Use when asked to start implementing screens or a feature increment; not for foundation work and not for writing code."
+description: "Turn a set of approved prototype screens (S-numbers) into an increment plan before any code: a scope cut by journey, a bottom-up layer plan taken from the architecture and LLD, a screen-state map with the UI state models, light and dark mockups of every included screen for the creator to approve, a register of interpretations, and the creator's decisions in one table. Use when asked to start implementing screens or a feature increment; not for foundation work and not for writing code."
 ---
 
 # Increment Planning
@@ -26,6 +26,8 @@ repository-local skill.
 
 - An [increment plan](../../templates/increment-plan-template.md), saved under `docs/implementation/` after approval.
 - A [screen-state map](../../templates/screen-state-map-template.md) covering every state of every included screen.
+- Light and dark mockups of every included screen, approved by the creator with the plan, under
+  `docs/prototypes/exports/`.
 - A decisions table (interpretations and choices) approved by the creator.
 
 ## Procedure
@@ -76,15 +78,25 @@ Say what is deferred. Record the schema decision explicitly (a real migration wh
 
 ### 4. Design lock
 
-The UI layer needs a look. When the handoff has no approved visual direction:
+The UI layer needs a look, and the creator sees it before any code. An approved palette and theme are not an approved
+screen: **every screen the increment builds or changes gets a mockup at planning time**, unless an approved render of
+that screen already exists.
 
-1. Render the first screens as pictures: export the sketch pages with the draw.io CLI (check the page index; this
-   version numbers pages from 1), then build a Material 3 mockup in HTML and render it with headless Chrome, in light
-   and dark. Use the real copy and the real theme tokens.
-2. Ask for the palette and for dynamic colour **at planning time**, not after a default was shown. Do not present the
-   template colours as a proposal.
-3. Record the choice (tokens, the open items) in a design note beside the prototype notes, and mark the mockup as an
-   interpretation, not a pixel specification.
+1. **Mock every included screen.** Export its sketch pages with the draw.io CLI (check the page index; this version
+   numbers pages from 1). Build a Material 3 mockup in HTML and render it to PNG with headless Chrome, in light and
+   dark, at the smallest phone size the device tiers use. Use the real copy, the real theme tokens and the components
+   the handoff maps. Show each state in the screen-state map that changes what the screen looks like (empty, list,
+   loading, read failure, validation, a decision's extra state), side by side. Start from an existing mockup's HTML
+   under `docs/prototypes/exports/` so the tokens match.
+2. **When there is no approved visual direction yet,** ask for the palette and for dynamic colour **at planning
+   time**, not after a default was shown. Do not present the template colours as a proposal. Record the choice
+   (tokens, the open items) in a design note beside the prototype notes.
+3. **Show the mockups with the plan** (step 6) as pictures the creator can open, and ask for approval of both
+   together. Layout or copy changes the creator asks for go into the mockup before approval, not into the build.
+4. Save the approved files as `docs/prototypes/exports/m3-mockup-<S-numbers>.html` and `.png`, list them in the plan's
+   design lock, and commit them with the plan. Mark them as an interpretation, not a pixel specification.
+5. Skip a screen's mockup only when the creator says so in answer to that question; record the answer in the decisions
+   table. Never decide it silently, for example because the screen "follows the existing theme".
 
 ### 5. Interpretations register
 
@@ -98,9 +110,12 @@ the owning workflow, with the creator's approval).
 
 ### 6. Approve and save
 
-1. Present the plan: scope table, state map summary, layer table, design lock, decisions with recommendations and the
-   process (branch name, commit per layer, evidence). Wait for approval.
-2. Save it as `docs/implementation/<increment>-plan.md`. Do not start building under this skill.
+1. Check that the plan and the screen-state map say the same thing about every decision and every state.
+2. Present the plan: scope table, state map summary, layer table, design lock **with the mockup pictures**, decisions
+   with recommendations and the process (branch name, commit per layer, evidence). Wait for approval of the plan and
+   the mockups.
+3. Save it as `docs/implementation/<increment>-plan.md`, with the approved mockups. Do not start building under this
+   skill.
 
 ## Rules
 
@@ -113,7 +128,8 @@ the owning workflow, with the creator's approval).
 
 ## Stopping boundary
 
-Stop when the creator has approved the saved plan. Building starts under
+Stop when the creator has approved the saved plan and the mockup of every included screen (or recorded that a screen
+needs none). Building starts under
 [the implementation skill](../ht-increment-implementation/SKILL.md).
 
 For the next stage and its gates, use [the navigator](../ht-next/SKILL.md).
