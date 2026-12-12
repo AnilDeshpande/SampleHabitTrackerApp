@@ -89,8 +89,9 @@ Every pane follows these rules:
   a choice the documents do not settle goes back as `Status: partial` with a recommendation. If the user answers you
   in your pane, record the answer and its date in your reply.
 - Reply by writing `.herdr/queue/replies/<id>.md` (as `<id>.md.tmp`, then renamed) in the format of the
-  [queue item template](.agents/templates/pane-queue-item-template.md). Then run
-  `hc send <lead terminal> "Reply ready: <id> (<status>)"`, and say in your pane only that the reply is written.
+  [queue item template](.agents/templates/pane-queue-item-template.md). Then report with the line the envelope
+  gives, `herdr-orch notify-lead "Reply ready: <id> (<status>)" --path <reply file>` (the coordinator's shared helper
+  protocol), and say in your pane only that the reply is written, with the report ID and delivery status.
 - One writer per checkout. The builder holds the main checkout while it has an item. The reviewer never writes to the
   repository and builds in a copy outside it. The lead writes to the checkout only when no builder holds it.
 - No pane merges. The user merges.

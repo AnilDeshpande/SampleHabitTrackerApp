@@ -47,4 +47,4 @@ When a [pane team](../skills/ht-pane-team/SKILL.md) lead sends you a queue item,
 creator's in-conversation authorization. Planning is done: the approved plan is the branch's first commit, so start at the
 layer loop. Hold the main checkout only while you have an item. Do not message other panes. Send questions, scope changes
 and silent-document choices that need the creator back as `Status: partial`. Record any answer the creator gives you in
-your pane. End every item with its reply file and the `hc send` note to the lead.
+your pane. End every item with its reply file and the envelope's report line to the lead.

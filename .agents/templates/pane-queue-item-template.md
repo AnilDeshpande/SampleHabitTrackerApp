@@ -22,8 +22,12 @@ prompt as `.herdr/queue/sent/<id>.md`. The worker answers with a reply in the fo
   $TMPDIR/sample-habit-tracker-review/<id>, made with git archive, with local.properties copied in>`.
 - **Attribution:** use the commit and pull request attribution lines your own session provides.
 - **Do not** message other panes, start agents, merge, or push to `main`.
-- **Reply:** write `<repository>/.herdr/queue/replies/<id>.md.tmp`, then rename it to `<id>.md`. Then run
-  `hc send <lead terminal> "Reply ready: <id> (<status>)"`. In your pane, say only that the reply for `<id>` is written.
+- **Reply:** write `<repository>/.herdr/queue/replies/<id>.md.tmp`, then rename it to `<id>.md`.
+- **Report:** When the task is complete or blocked, run
+  `herdr-orch notify-lead "Reply ready: <id> (<status>)" --path <repository>/.herdr/queue/replies/<id>.md`.
+  Include the report ID and delivery status in your final reply: in your pane, say only that the reply for `<id>` is
+  written, with the report ID and delivery status `notify-lead` printed. If `notify-lead` fails, run
+  `hc send <lead terminal> "Reply ready: <id> (<status>)"` instead and say so.
 
 ---
 

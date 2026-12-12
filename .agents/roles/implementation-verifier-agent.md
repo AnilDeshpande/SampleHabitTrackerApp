@@ -41,4 +41,4 @@ tool from the builder. Stay read-only on the repository and run builds, tests an
 the review on GitHub only when the item authorizes it. Follow [PR review](../skills/ht-pr-review/SKILL.md)'s publication
 reference, and put the verdict and merge impact in the review body. GitHub records a review on the author's own pull request
 as a comment. In a dry run, nothing is posted. End every item with its reply file
-([queue item template](../templates/pane-queue-item-template.md)) and the `hc send` note to the lead.
+([queue item template](../templates/pane-queue-item-template.md)) and the envelope's report line to the lead.
