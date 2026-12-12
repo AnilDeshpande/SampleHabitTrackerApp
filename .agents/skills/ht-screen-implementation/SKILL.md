@@ -16,7 +16,8 @@ repository-local skill.
 
 ## Inputs
 
-- The screen-state map, the prototype frames and copy, the design note (palette, dynamic colour, components).
+- The screen-state map, the prototype frames and copy, the approved mockups the plan lists, the design note (palette,
+  dynamic colour, components).
 - The repository, read models and commands from layers 2 and 3, the LLD's state-ownership table and saved-state key register.
 
 ## Outputs
