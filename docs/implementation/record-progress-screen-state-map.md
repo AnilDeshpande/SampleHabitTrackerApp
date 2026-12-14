@@ -37,6 +37,7 @@ screen; nothing is built or called done unless its row has a test. Decision numb
 | Support | Loading, read failure, unavailable habit | Read pending / fails / habit not active | `Loading`, `ReadError` (D9), `Unavailable` | Derived | Retry re-reads | VM and Compose | Automated |
 | S7 | Review with results, newest first (D1, D2) | Overview Review habit | `History(rows, today?)` | Durable occurrences; derived order | `observeHistory` | Repo: only finalized rows of that habit, newest first; Compose row copy | API 24, API 36, mockup compared |
 | S68 | Misses acknowledged on opening (D3, D4) | Open Review with misses | `History(acknowledgedLine = true)` | Durable acknowledgement timestamp | `AcknowledgeMisses` | Repo: sets timestamps only, points/results/streak unchanged; VM: once per opening, again after restore | API 24 |
+| Support | Review acknowledgement failed | Acknowledgement transaction fails on opening | History or Empty with failure note and Retry (D12) | Durable history remains readable; transient failure, no cleared line | Retry `AcknowledgeMisses` | VM: failure retains count and history; retry clears; Compose: note and Retry | Automated |
 | S69 | Overview miss count 0 | Back | Overview card | Durable | `observeOverview` | End-to-end: count 1 → open Review → Back → 0 | API 24 |
 | S112 | No finalized results (kept) | Open with zero results | `Empty` | as built | — | Existing tests stay green | Existing evidence |
 
@@ -54,7 +55,8 @@ sealed interface RecordProgressEffect { data object Saved; data object Closed; d
 
 // Habit review adds, replacing HistoryUnavailable:
 data class History(val name: String, val frequency: Frequency, val unit: String, val activeRun: Int,
-                   val successStreak: Int, val showNoMissesLine: Boolean, val today: TodayUi?, val rows: List<ResultRowUi>)
+                   val successStreak: Int, val showNoMissesLine: Boolean, val acknowledgementFailed: Boolean,
+                   val today: TodayUi?, val rows: List<ResultRowUi>)
 ```
 
 ## Saved-state keys
