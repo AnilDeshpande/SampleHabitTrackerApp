@@ -94,6 +94,9 @@ class RecordProgressSheetTest {
         compose.setContent { RecordProgressSheet(state.value, {}, {}, {}, {}, {}, {}, {}) }
         compose.runOnIdle { state.value = open() }
         compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Save total")).fetchSemanticsNodes().isNotEmpty() }
+        // The content exists before the delayed sheet expansion finishes.
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
         compose.onNodeWithText("Save total").performScrollTo().assertIsDisplayed()
     }
 

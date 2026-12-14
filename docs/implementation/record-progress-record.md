@@ -25,6 +25,8 @@ The [state map](record-progress-screen-state-map.md) names each included state a
 | Mutations | In disposable copies, reversed history order failed `HistorySelectorTest`; removed OPEN guard failed `ProgressScenarios`; removed suppression habit filter failed acknowledgement scope; removed habit ID from admission key failed `ProgressCommandsTest`; forced restored late flag false failed the late restoration assertion; reset the draft on explicit rebind failed the retained-text assertion. Each baseline and restored test passed. |
 | Independent check | No independent review in this builder item; the reviewer pane performs the separate review. |
 
+The first hosted Android run, 49316449404 at `36b1f3a`, passed host and API 34 but failed one of 98 API 24 tests: `loadingToOpenSettlesWithSaveReachable` asserted before the sheet's delayed expansion completed. The follow-up test advances the Compose clock past the settling interval before scrolling to and asserting the button; no production code was changed for that failure. The final PR checks show the subsequent hosted result.
+
 ### Device inspection
 
 Both emulators were started and stopped by the builder; the creator's API 34 Pixel 9 was not altered. Manual inspection of the real app covered S4, S27 and S52 on API 24 light; S61 on API 24 light; S4, S5, S7, S56–S59, S68–S69 and S113 on API 36 in the available light/dark captures. API 24 large font at 200% with the keyboard was inspected; controls require scrolling, which the Compose test also exercises. API 36 light/dark settings were restored. The AndroidRuntime error log from the last API 36 capture session contained no entries; this is not a complete scan of every earlier session.
