@@ -57,25 +57,25 @@ object RepositoryScenarios {
 
         val next = async {
             withTimeout(10_000) {
-                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.HistoryUnavailable }
+                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.History }
             }
         }
         fx.at("2026-10-12T10:00:00Z")
         fx.repository.reconcile()
-        assertEquals(HabitReviewSelection.HistoryUnavailable, next.await())
+        assertTrue(next.await() is HabitReviewSelection.History)
     }
 
     suspend fun reviewReflectsForegroundCatchUp(fx: RepositoryFixture) = coroutineScope {
         val created = fx.create() as CreateHabitResult.Created
         val updated = async {
             withTimeout(10_000) {
-                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.HistoryUnavailable }
+                fx.repository.observeHabitReview(created.habitId).first { it is HabitReviewSelection.History }
             }
         }
         fx.at("2026-10-12T10:00:00Z")
         val result = TrackingCatchUp(fx.repository).run()
         assertEquals(1, result.finalizedCount)
-        assertEquals(HabitReviewSelection.HistoryUnavailable, updated.await())
+        assertTrue(updated.await() is HabitReviewSelection.History)
     }
 
     suspend fun reviewBecomesUnavailableWhenHabitIsNoLongerActive(fx: RepositoryFixture) = coroutineScope {

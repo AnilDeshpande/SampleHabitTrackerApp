@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Density
 import com.codetutor.samplehabittrackerapp.domain.model.Frequency
 import com.codetutor.samplehabittrackerapp.feature.review.HabitReviewScreen
 import com.codetutor.samplehabittrackerapp.feature.review.HabitReviewUiState
+import com.codetutor.samplehabittrackerapp.feature.review.ReviewRow
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,10 +36,16 @@ class HabitReviewScreenTest {
         compose.onNodeWithText("No current occurrence").assertIsDisplayed()
         compose.onNodeWithText("Record progress").assertDoesNotExist()
     }
-    @Test fun existingHistoryIsNotPresentedAsEmpty() {
-        show(HabitReviewUiState.HistoryUnavailable)
-        compose.onNodeWithText("Habit history is not available yet.").assertIsDisplayed()
-        compose.onNodeWithText("No finalized periods").assertDoesNotExist()
+    @Test fun existingHistoryAndAcknowledgementFailureShowRetry() {
+        var called = false
+        val history = HabitReviewUiState.History("Meditation", Frequency.DAILY, "minutes", 2, 0, "0", "10", 0f, true,
+            false, true, listOf(ReviewRow("11 Oct", "0 / 10 minutes", "missed", -1, false)))
+        compose.setContent { HabitReviewScreen(history, {}, {}, {}, { called = true }) }
+        compose.onNodeWithText("Missed results were not cleared.").assertIsDisplayed()
+        compose.onNodeWithText("Retry").performClick()
+        assertTrue(called)
+        compose.onNodeWithText("No unacknowledged misses").assertDoesNotExist()
+        compose.onNodeWithText("11 Oct · 0 / 10 minutes").performScrollTo().assertIsDisplayed()
     }
     @Test fun failedReadOffersRetry() {
         var called = false

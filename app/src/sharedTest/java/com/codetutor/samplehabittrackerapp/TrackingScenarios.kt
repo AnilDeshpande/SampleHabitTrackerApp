@@ -172,7 +172,7 @@ object TrackingScenarios {
                 ticker.start()
                 assertTrue("Review sees the open period", awaitReal { (shown.lastOrNull() as? HabitReviewSelection.NoFinalizedResults)?.canTrack == true })
                 advanceTimeBy(15.hours + 1.minutes)
-                assertTrue("same Review subscriber sees finalized history", awaitReal { shown.lastOrNull() is HabitReviewSelection.HistoryUnavailable })
+                assertTrue("same Review subscriber sees finalized history", awaitReal { shown.lastOrNull() is HabitReviewSelection.History })
                 subscription.cancel()
                 val count = lookups.get()
                 assertTrue("ticker rearms after the first boundary", awaitReal { lookups.get() > count })

@@ -107,6 +107,8 @@ fun OverviewRoute(
         }
     }
 
+    TotalSavedFeedback(backStackEntry.savedStateHandle, snackbarHostState)
+
     OverviewScreen(
         state = state,
         snackbarHostState = snackbarHostState,
@@ -144,6 +146,19 @@ internal fun HabitSavedFeedback(
         results[OverviewResult.KEY_REQUEST_NOTIFICATION_PERMISSION] = false
         val show = { scope.launch { snackbarHostState.showSnackbar(savedMessage) }; Unit }
         if (askPermission) currentRequestPermission(show) else show()
+    }
+}
+
+@Composable
+internal fun TotalSavedFeedback(results: SavedStateHandle, snackbarHostState: SnackbarHostState) {
+    val saved by results.getStateFlow(OverviewResult.KEY_TOTAL_SAVED, false).collectAsStateWithLifecycle()
+    val message = stringResource(R.string.progress_saved)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(saved) {
+        if (saved) {
+            results[OverviewResult.KEY_TOTAL_SAVED] = false
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        }
     }
 }
 

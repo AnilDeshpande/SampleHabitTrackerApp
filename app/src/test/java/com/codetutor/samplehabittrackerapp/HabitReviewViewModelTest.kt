@@ -9,6 +9,9 @@ import com.codetutor.samplehabittrackerapp.core.time.BoundaryTicker
 import com.codetutor.samplehabittrackerapp.core.time.TimeChangeSource
 import com.codetutor.samplehabittrackerapp.core.ui.DecimalFormatter
 import com.codetutor.samplehabittrackerapp.core.work.TrackingCatchUp
+import com.codetutor.samplehabittrackerapp.core.work.ProgressCommands
+import com.codetutor.samplehabittrackerapp.core.work.CommandRunner
+import com.codetutor.samplehabittrackerapp.domain.model.HabitHistory
 import com.codetutor.samplehabittrackerapp.domain.model.Frequency
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
@@ -22,6 +25,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -47,7 +51,7 @@ class HabitReviewViewModelTest {
         val catchUp = TrackingCatchUp(repository)
         val changes = object : TimeChangeSource { override val events: Flow<Unit> = emptyFlow() }
         val coordinator = ForegroundCoordinator(scope, catchUp, BoundaryTicker(scope, fx.clock, repository, catchUp, changes))
-        return HabitReviewViewModel(SavedStateHandle(mapOf("habitId" to id)), repository, coordinator, DecimalFormatter())
+        return HabitReviewViewModel(SavedStateHandle(mapOf("habitId" to id)), repository, coordinator, DecimalFormatter(), ProgressCommands(repository, CommandRunner(scope)))
     }
     private suspend fun await(vm: HabitReviewViewModel, predicate: (HabitReviewUiState) -> Boolean): HabitReviewUiState =
         withTimeout(15_000) { while (!predicate(vm.uiState.value)) delay(10); vm.uiState.value }
@@ -61,7 +65,7 @@ class HabitReviewViewModelTest {
         assertTrue(empty.canTrack)
         fx.clock.instant = Instant.parse("2026-10-12T10:00:00Z")
         fx.repository.reconcile()
-        await(vm) { it == HabitReviewUiState.HistoryUnavailable }
+        await(vm) { it is HabitReviewUiState.History }
         job.cancel()
     }
 
@@ -74,8 +78,8 @@ class HabitReviewViewModelTest {
     @Test fun failedReadIsRetryable() = runBlocking {
         var fail = true
         val repo = object : HabitRepository by fx.repository {
-            override fun observeHabitReview(habitId: Long): Flow<HabitReviewSelection> =
-                if (fail) flow { throw IOException("read") } else fx.repository.observeHabitReview(habitId)
+            override fun observeHistory(habitId: Long): Flow<HabitHistory?> =
+                if (fail) flow { throw IOException("read") } else fx.repository.observeHistory(habitId)
         }
         val vm = model(repo); val job = launch { vm.uiState.collect {} }
         await(vm) { it == HabitReviewUiState.ReadError }
@@ -83,4 +87,41 @@ class HabitReviewViewModelTest {
         await(vm) { it == HabitReviewUiState.Unavailable }
         job.cancel()
     }
+    @Test fun acknowledgementFailureShowsHistoryAndRetryClearsMisses() = runBlocking {
+        fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US)
+        fx.clock.instant = Instant.parse("2026-10-12T10:00:00Z")
+        fx.repository.reconcile()
+        var fail = true
+        val repo = object : HabitRepository by fx.repository {
+            override suspend fun acknowledgeMisses(habitId: Long) {
+                if (fail) throw IOException("ack")
+                fx.repository.acknowledgeMisses(habitId)
+            }
+        }
+        val vm = model(repo); val job = launch { vm.uiState.collect {} }
+        val failed = await(vm) { it is HabitReviewUiState.History && it.acknowledgementFailed } as HabitReviewUiState.History
+        assertFalse(failed.showNoMisses)
+        assertEquals(1, fx.repository.observeOverview().first().habits.single().unacknowledgedMisses)
+        fail = false; vm.acknowledge()
+        val recovered = await(vm) { it is HabitReviewUiState.History && !it.acknowledgementFailed && it.showNoMisses } as HabitReviewUiState.History
+        assertEquals(1, recovered.rows.size)
+        assertEquals(0, fx.repository.observeOverview().first().habits.single().unacknowledgedMisses)
+        job.cancel()
+    }
+
+    @Test fun missFinalizedWhileReviewIsOpenWaitsUntilNextOpening() = runBlocking {
+        fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US)
+        val vm = model(); val job = launch { vm.uiState.collect {} }
+        await(vm) { it is HabitReviewUiState.Empty }
+        fx.clock.instant = Instant.parse("2026-10-12T10:00:00Z")
+        fx.repository.reconcile()
+        val history = await(vm) { it is HabitReviewUiState.History } as HabitReviewUiState.History
+        assertFalse(history.showNoMisses)
+        assertEquals(1, fx.repository.observeOverview().first().habits.single().unacknowledgedMisses)
+        val reopened = model(); val reopenedJob = launch { reopened.uiState.collect {} }
+        await(reopened) { it is HabitReviewUiState.History && it.showNoMisses }
+        assertEquals(0, fx.repository.observeOverview().first().habits.single().unacknowledgedMisses)
+        job.cancel(); reopenedJob.cancel()
+    }
+
 }

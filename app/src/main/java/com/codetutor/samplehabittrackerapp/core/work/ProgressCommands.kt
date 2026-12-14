@@ -19,8 +19,10 @@ class ProgressCommands @Inject constructor(
     fun save(habitId: Long, occurrenceId: Long, rawText: String, locale: Locale): Submission<SaveProgressResult> =
         runner.submit(saveKey(habitId)) { repository.saveProgress(habitId, occurrenceId, rawText, locale) }
 
-    fun acknowledge(habitId: Long): Submission<Unit> =
-        runner.submit(ackKey(habitId)) { repository.acknowledgeMisses(habitId) }
+    fun acknowledging(habitId: Long): Flow<Boolean> = runner.isBusy(ackKey(habitId))
+
+    fun acknowledge(habitId: Long, before: suspend () -> Unit = {}): Submission<Unit> =
+        runner.submit(ackKey(habitId)) { before(); repository.acknowledgeMisses(habitId) }
 
     companion object {
         fun saveKey(habitId: Long) = "progress.save:$habitId"

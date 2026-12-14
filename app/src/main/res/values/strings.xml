@@ -37,7 +37,6 @@
     <string name="review_empty_body">Results appear after a period ends.</string>
     <string name="review_read_error">Could not load this habit.</string>
     <string name="review_unavailable">This habit is no longer available.</string>
-    <string name="review_history_unavailable">Habit history is not available yet.</string>
 
     <string name="habit_card_title">%1$s · %2$s</string>
     <string name="habit_target_line">%1$s %2$s target</string>
@@ -98,7 +97,53 @@
     <!-- Destinations that are not built yet -->
     <string name="placeholder_body">This screen is not built yet.</string>
     <string name="placeholder_edit_habit">Edit habit</string>
-    <string name="placeholder_record_progress">Record progress</string>
     <string name="placeholder_retirement">Retire habit</string>
     <string name="placeholder_retired_habits">Retired habits</string>
+    <string name="progress_title">Record progress</string>
+    <string name="progress_header">%1$s · %2$s · ends %3$s</string>
+    <string name="progress_target">Target: %1$s %2$s</string>
+    <string name="progress_total">Period total</string>
+    <string name="progress_helper">Replaces total; does not add to it</string>
+    <string name="progress_invalid">Use a nonnegative decimal</string>
+    <string name="progress_save">Save total</string>
+    <string name="progress_close">Close</string>
+    <string name="progress_saving">Saving…</string>
+    <string name="progress_error_title">Could not save total</string>
+    <string name="progress_error_body">Your input is retained. Nothing was saved.</string>
+    <string name="progress_read_error">Could not load this habit</string>
+    <string name="progress_read_error_body">Nothing was changed.</string>
+    <string name="progress_retry">Retry</string>
+    <string name="progress_unavailable">This habit is unavailable.</string>
+    <string name="progress_discard_title">Discard changes?</string>
+    <string name="progress_discard_body">Your unsaved changes will be lost.</string>
+    <string name="progress_keep">Keep editing</string>
+    <string name="progress_discard">Discard</string>
+    <string name="progress_ended">That period has ended</string>
+    <string name="progress_weekday_ended">%1$s’s period has ended</string>
+    <string name="progress_retained_weekday">Retained; %1$s cannot be changed</string>
+    <string name="progress_outcome_final">%1$s · final</string>
+    <string name="progress_final_total">%1$s · final total %2$s / %3$s %4$s</string>
+    <plurals name="progress_final_result">
+        <item quantity="one">%1$s · %2$s point</item>
+        <item quantity="other">%1$s · %2$s points</item>
+    </plurals>
+    <string name="progress_final_immutable">Final result cannot change</string>
+    <string name="progress_unsaved">Unsaved total</string>
+    <string name="progress_still_bound">Still bound to %1$s</string>
+    <string name="progress_current">Record for current period</string>
+    <string name="progress_no_current">No occurrence today</string>
+    <string name="progress_next">Next start: %1$s</string>
+    <string name="progress_saved">Total saved</string>
+    <string name="progress_success">Success</string>
+    <string name="progress_missed">Missed</string>
+    <string name="review_ack_failed">Missed results were not cleared.</string>
+    <string name="review_no_unacknowledged">No unacknowledged misses</string>
+    <string name="review_summary">Active run %1$d · Success streak %2$d</string>
+    <string name="review_results">Results</string>
+    <string name="review_history_total">%1$s · %2$s</string>
+    <plurals name="review_history_result">
+        <item quantity="one">%1$s · %2$s point</item>
+        <item quantity="other">%1$s · %2$s points</item>
+    </plurals>
+    <string name="review_back_overview">Back to Overview</string>
 </resources>

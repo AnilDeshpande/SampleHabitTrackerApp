@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performScrollTo
 import androidx.activity.compose.setContent
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -65,7 +67,8 @@ class HabitReviewNavigationTest {
             compose.onNodeWithText("Meditation").assertIsDisplayed()
             compose.onNodeWithText("No finalized periods").assertIsDisplayed()
             compose.onNodeWithText("Record progress").performClick()
-            compose.onNodeWithText("This screen is not built yet.").assertIsDisplayed()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("Period total").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Period total").assertIsDisplayed()
             compose.runOnIdle { assertEquals(meditationId, navController.currentBackStackEntry?.arguments?.getLong(Routes.ARG_HABIT_ID)) }
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             compose.onNodeWithText("Overview").assertIsDisplayed()
@@ -75,8 +78,33 @@ class HabitReviewNavigationTest {
                 compose.onAllNodesWithText("No finalized periods").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Record progress").performClick()
-            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("Close").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Close").performClick()
             compose.runOnIdle { assertEquals(Routes.OVERVIEW, navController.currentDestination?.route) }
         }
     }
+    @Test fun saveFromOverviewAndReviewReturnsOneShotFeedback() {
+        hilt.inject()
+        runTest(scheduler) { repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) }
+        lateinit var navController: NavHostController
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent { navController = rememberNavController(); HabitTrackerNavHost(navController = navController) } }
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithContentDescription("Record progress for Meditation").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Record progress for Meditation").performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("Period total").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Period total").performTextReplacement("5")
+            compose.onNodeWithText("Save total").performScrollTo().performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("Total saved").fetchSemanticsNodes().isNotEmpty() }
+            compose.runOnIdle { assertEquals(Routes.OVERVIEW, navController.currentDestination?.route) }
+            compose.onNodeWithContentDescription("Review Meditation").performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("No finalized periods").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Record progress").performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); compose.onAllNodesWithText("Period total").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Period total").performTextReplacement("8")
+            compose.onNodeWithText("Save total").performScrollTo().performClick()
+            compose.waitUntil(15_000) { scheduler.runCurrent(); navController.currentDestination?.route == Routes.OVERVIEW }
+            compose.runOnIdle { assertEquals(Routes.OVERVIEW, navController.currentDestination?.route) }
+        }
+    }
+
 }

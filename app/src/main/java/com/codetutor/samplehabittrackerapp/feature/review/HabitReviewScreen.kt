@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -27,12 +28,12 @@ import kotlinx.coroutines.delay
 @Composable
 fun HabitReviewRoute(onBack: () -> Unit, onRecordProgress: (Long) -> Unit, viewModel: HabitReviewViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HabitReviewScreen(state, onBack, viewModel::retry, { onRecordProgress(viewModel.habitId) })
+    HabitReviewScreen(state, onBack, viewModel::retry, { onRecordProgress(viewModel.habitId) }, viewModel::acknowledge)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitReviewScreen(state: HabitReviewUiState, onBack: () -> Unit, onRetry: () -> Unit, onRecordProgress: () -> Unit) {
+fun HabitReviewScreen(state: HabitReviewUiState, onBack: () -> Unit, onRetry: () -> Unit, onRecordProgress: () -> Unit, onRetryAcknowledgement: () -> Unit = {}) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.review_title)) }, navigationIcon = {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
     }) }) { padding ->
@@ -49,8 +50,8 @@ fun HabitReviewScreen(state: HabitReviewUiState, onBack: () -> Unit, onRetry: ()
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
                 }
                 HabitReviewUiState.Unavailable -> Text(stringResource(R.string.review_unavailable))
-                HabitReviewUiState.HistoryUnavailable -> Text(stringResource(R.string.review_history_unavailable))
                 is HabitReviewUiState.Empty -> {
+                    if (state.acknowledgementFailed) AcknowledgementError(onRetryAcknowledgement)
                     Text(state.name, style = MaterialTheme.typography.headlineMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(when (state.frequency) {
@@ -92,7 +93,63 @@ fun HabitReviewScreen(state: HabitReviewUiState, onBack: () -> Unit, onRetry: ()
                         Text(stringResource(R.string.review_empty_body), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                     }
                 }
+                is HabitReviewUiState.History -> {
+                    if (state.acknowledgementFailed) AcknowledgementError(onRetryAcknowledgement)
+                    Text(state.name, style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(when (state.frequency) {
+                        Frequency.DAILY -> R.string.frequency_daily
+                        Frequency.WEEKLY -> R.string.frequency_weekly
+                        Frequency.FORTNIGHTLY -> R.string.frequency_fortnightly
+                        Frequency.MONTHLY -> R.string.frequency_monthly
+                        Frequency.CUSTOM -> R.string.frequency_custom
+                    }) + " · " + state.unit)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.review_summary, state.activeRun, state.successStreak))
+                    if (state.showNoMisses) Text(stringResource(R.string.review_no_unacknowledged), color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(12.dp))
+                    if (state.progress != null && state.target != null) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(20.dp)) {
+                                Text(stringResource(if (state.frequency == Frequency.DAILY || state.frequency == Frequency.CUSTOM) R.string.review_today else R.string.review_current_period))
+                                Text(stringResource(R.string.review_progress, state.progress, state.target, state.unit), style = MaterialTheme.typography.titleLarge)
+                                Spacer(Modifier.height(12.dp))
+                                LinearProgressIndicator(progress = { state.progressFraction }, modifier = Modifier.fillMaxWidth())
+                                if (state.canTrack) {
+                                    Spacer(Modifier.height(12.dp))
+                                    val description = stringResource(R.string.overview_record_progress_for, state.name)
+                                    Button(onClick = onRecordProgress, modifier = Modifier.semantics { contentDescription = description }) { Text(stringResource(R.string.overview_record_progress)) }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(R.string.review_results), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                    state.rows.forEach { row ->
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(stringResource(R.string.review_history_total, row.date, row.total))
+                                val outcome = stringResource(if (row.success) R.string.progress_success else R.string.progress_missed)
+                                val points = if (row.points > 0) "+${row.points}" else row.points.toString()
+                                Text(pluralStringResource(R.plurals.review_history_result, if (row.points == 1L || row.points == -1L) 1 else 2, outcome, points))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.review_back_overview)) }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun AcknowledgementError(onRetry: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.review_ack_failed), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.progress_retry)) }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
 }

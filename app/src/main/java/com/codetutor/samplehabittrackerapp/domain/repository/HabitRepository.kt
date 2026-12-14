@@ -44,9 +44,9 @@ interface HabitRepository {
     /** Re-emits after every committed change. Fails if the local database cannot be read. */
     fun observeOverview(): Flow<OverviewData>
 
-    /** Review uses the same transactionally consistent, invalidation-aware snapshot as Overview. */
+    /** Review uses a transactionally consistent, invalidation-aware history snapshot. */
     fun observeHabitReview(habitId: Long): Flow<HabitReviewSelection> =
-        observeOverview().map { HabitReviewSelector().select(it, habitId) }.distinctUntilChanged()
+        observeHistory(habitId).map { HabitReviewSelector().select(it) }.distinctUntilChanged()
 
     fun observeProgress(habitId: Long, occurrenceId: Long?): Flow<ProgressReadModel?>
     fun observeHistory(habitId: Long): Flow<HabitHistory?>
