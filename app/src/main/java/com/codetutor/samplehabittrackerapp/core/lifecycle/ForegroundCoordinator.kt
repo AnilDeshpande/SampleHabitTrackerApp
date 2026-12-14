@@ -11,6 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -40,6 +41,9 @@ class ForegroundCoordinator @Inject constructor(
     override fun onStop(owner: LifecycleOwner) {
         ticker.stop()
     }
+
+    /** Await a fresh catch-up before restoring a bound draft or acknowledging a review opening. */
+    suspend fun awaitCatchUp() = scope.async { catchUp.run() }.await()
 
     /** Opening the overview asks for catch-up through the same pipeline, never a second observer. */
     fun requestCatchUp() {
