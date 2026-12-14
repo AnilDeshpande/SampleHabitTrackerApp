@@ -51,6 +51,11 @@ class BoundaryTickerTest {
         override val boundaryChanges: Flow<Unit> = creates
 
         override fun observeOverview(): Flow<OverviewData> = emptyFlow()
+        override fun observeProgress(habitId: Long, occurrenceId: Long?): Flow<com.codetutor.samplehabittrackerapp.domain.model.ProgressReadModel?> = emptyFlow()
+        override fun observeHistory(habitId: Long): Flow<com.codetutor.samplehabittrackerapp.domain.model.HabitHistory?> = emptyFlow()
+        override suspend fun saveProgress(habitId: Long, occurrenceId: Long, rawText: String, locale: Locale): com.codetutor.samplehabittrackerapp.domain.model.SaveProgressResult = error("not used")
+        override suspend fun acknowledgeMisses(habitId: Long) = error("not used")
+
         override suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult = error("not used")
         override suspend fun nextBoundary(): Instant? {
             if (nextBoundaryFailures > 0) { nextBoundaryFailures--; error("database busy") }

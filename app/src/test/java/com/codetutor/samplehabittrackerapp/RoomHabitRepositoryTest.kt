@@ -14,6 +14,9 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class RoomHabitRepositoryTest {
+    @Test fun progressContentionAcrossBoundary() = ProgressContentionScenario.boundaryWhileWaitingForGateRejectsOldOccurrence(ApplicationProvider.getApplicationContext())
+    @Test fun progressReplacementAndLateSave() = runBlocking { ProgressScenarios.replacesTotalAndRejectsLateSaveAfterCommittingCatchUp(fx) }
+    @Test fun acknowledgementScope() = runBlocking { ProgressScenarios.acknowledgeIsScopedAndKeepsHistoryAndPoints(fx) }
     @Test fun reviewObservesSelectedHabitAndFinalization() = runBlocking { RepositoryScenarios.reviewObservesSelectedHabitAndFinalization(fx) }
     @Test fun reviewReflectsForegroundCatchUp() = runBlocking { RepositoryScenarios.reviewReflectsForegroundCatchUp(fx) }
     @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = runBlocking { RepositoryScenarios.reviewBecomesUnavailableWhenHabitIsNoLongerActive(fx) }

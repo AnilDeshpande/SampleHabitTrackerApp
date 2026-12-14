@@ -34,6 +34,9 @@ interface NotificationEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(event: NotificationEventEntity): Long
 
+    @Query("UPDATE notification_events SET deliveryState = 'SUPPRESSED' WHERE habitId = :habitId AND deliveryState IN ('PENDING', 'RETRYABLE')")
+    suspend fun suppressForHabit(habitId: Long): Int
+
     @Query("SELECT * FROM notification_events ORDER BY eventId")
     suspend fun all(): List<NotificationEventEntity>
 }

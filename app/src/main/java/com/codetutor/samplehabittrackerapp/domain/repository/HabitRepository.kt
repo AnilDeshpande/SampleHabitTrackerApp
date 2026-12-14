@@ -1,6 +1,9 @@
 package com.codetutor.samplehabittrackerapp.domain.repository
 
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressReadModel
+import com.codetutor.samplehabittrackerapp.domain.model.HabitHistory
+import com.codetutor.samplehabittrackerapp.domain.model.SaveProgressResult
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitInputErrors
 import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
 import com.codetutor.samplehabittrackerapp.domain.rules.HabitReviewSelection
@@ -44,6 +47,11 @@ interface HabitRepository {
     /** Review uses the same transactionally consistent, invalidation-aware snapshot as Overview. */
     fun observeHabitReview(habitId: Long): Flow<HabitReviewSelection> =
         observeOverview().map { HabitReviewSelector().select(it, habitId) }.distinctUntilChanged()
+
+    fun observeProgress(habitId: Long, occurrenceId: Long?): Flow<ProgressReadModel?>
+    fun observeHistory(habitId: Long): Flow<HabitHistory?>
+    suspend fun saveProgress(habitId: Long, occurrenceId: Long, rawText: String, locale: Locale): SaveProgressResult
+    suspend fun acknowledgeMisses(habitId: Long)
 
     suspend fun reconcile(): ReconcileSummary
 

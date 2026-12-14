@@ -19,6 +19,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class RepositoryDeviceTest {
+    @Test fun progressContentionAcrossBoundary() { ProgressContentionScenario.boundaryWhileWaitingForGateRejectsOldOccurrence(context); record() }
+    @Test fun progressReplacementAndLateSave() = run(ProgressScenarios::replacesTotalAndRejectsLateSaveAfterCommittingCatchUp)
+    @Test fun acknowledgementScope() = run(ProgressScenarios::acknowledgeIsScopedAndKeepsHistoryAndPoints)
     @Test fun reviewObservesSelectedHabitAndFinalization() = run(RepositoryScenarios::reviewObservesSelectedHabitAndFinalization)
     @Test fun reviewReflectsForegroundCatchUp() = run(RepositoryScenarios::reviewReflectsForegroundCatchUp)
     @Test fun reviewBecomesUnavailableWhenHabitIsNoLongerActive() = run(RepositoryScenarios::reviewBecomesUnavailableWhenHabitIsNoLongerActive)
