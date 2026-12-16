@@ -35,8 +35,8 @@ import kotlinx.coroutines.flow.mapLatest
 
 /**
  * Room-backed repository. Each command is one transaction: acquire the gate (the first statement),
- * capture one [com.codetutor.samplehabittrackerapp.core.time.TimeSnapshot], catch up every habit,
- * then make the command's own write. Business rejections return a result and still commit the
+ * capture one [com.codetutor.samplehabittrackerapp.core.time.TimeSnapshot], and catch up every habit.
+ * Undo restores conditionally before catch-up; other commands write after catch-up. Business rejections return a result and still commit the
  * catch-up; an exception rolls the whole transaction back, including the gate increment.
  */
 @Singleton
@@ -71,6 +71,7 @@ class RoomHabitRepository @Inject constructor(
                         occurrences = rows.occurrences.map { it.toDomain() },
                         habitIdsWithBadge = rows.habitIdsWithBadge,
                         snapshot = clock.snapshot(),
+                        retiredCount = rows.retiredCount,
                     )
                 }
                 .distinctUntilChanged(),
@@ -127,6 +128,35 @@ class RoomHabitRepository @Inject constructor(
         // Only a committed habit changes the next boundary; a rejection or a rollback never reaches here.
         if (result is CreateHabitResult.Created) _boundaryChanges.tryEmit(Unit)
         return result
+    }
+
+    override suspend fun confirmRetirement(habitId: Long): Boolean {
+        val db = provider.get()
+        val engine = engine()
+        val changed = db.withTransaction {
+            db.reconciliationLockDao().acquire()
+            val snapshot = clock.snapshot()
+            engine.reconcile(snapshot)
+            val updated = db.habitDao().beginRetirement(habitId, snapshot.epochMillis + 10_000) == 1
+            if (updated) db.notificationEventDao().suppressUnsent(habitId)
+            updated
+        }
+        if (changed) _boundaryChanges.tryEmit(Unit)
+        return changed
+    }
+
+    override suspend fun undoRetirement(habitId: Long): Boolean {
+        val db = provider.get()
+        val engine = engine()
+        val changed = db.withTransaction {
+            db.reconciliationLockDao().acquire()
+            val snapshot = clock.snapshot()
+            val updated = db.habitDao().undoRetirement(habitId, snapshot.epochMillis) == 1
+            engine.reconcile(snapshot)
+            updated
+        }
+        if (changed) _boundaryChanges.tryEmit(Unit)
+        return changed
     }
 
     override suspend fun nextBoundary(): Instant? {

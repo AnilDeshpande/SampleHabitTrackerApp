@@ -35,6 +35,12 @@ interface HabitDao {
     )
     suspend fun markRetired(habitId: Long, retiredAtEpochMillis: Long): Int
 
+    @Query("UPDATE habits SET status = 'PENDING_RETIREMENT', retirementDeadlineEpochMillis = :deadline WHERE habitId = :habitId AND status = 'ACTIVE'")
+    suspend fun beginRetirement(habitId: Long, deadline: Long): Int
+
+    @Query("UPDATE habits SET status = 'ACTIVE', retirementDeadlineEpochMillis = NULL WHERE habitId = :habitId AND status = 'PENDING_RETIREMENT' AND :now < retirementDeadlineEpochMillis")
+    suspend fun undoRetirement(habitId: Long, now: Long): Int
+
     @Query("SELECT MIN(retirementDeadlineEpochMillis) FROM habits WHERE status = 'PENDING_RETIREMENT'")
     suspend fun earliestRetirementDeadline(): Long?
 }
