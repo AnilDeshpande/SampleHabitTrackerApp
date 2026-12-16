@@ -20,6 +20,7 @@ sealed interface OverviewUiState {
         val points: Long,
         val habits: List<HabitCardUi>,
         val pendingRetirements: List<PendingRetirementUi>,
+        val hasRetiredHabits: Boolean = false,
     ) : OverviewUiState {
         /** The no-habits state (S1, S116). */
         val isEmpty: Boolean get() = habits.isEmpty() && pendingRetirements.isEmpty()
@@ -62,4 +63,4 @@ sealed interface HabitStatusUi {
 /** [pointsMagnitude] is unsigned; the sign comes from [result] so the text never relies on colour. */
 data class LastResultUi(val result: OccurrenceResult, val pointsMagnitude: Long)
 
-data class PendingRetirementUi(val habitId: Long, val name: String)
+data class PendingRetirementUi(val habitId: Long, val name: String, val deadlineEpochMillis: Long = 0, val secondsRemaining: Long = 0, val undoFailed: Boolean = false)

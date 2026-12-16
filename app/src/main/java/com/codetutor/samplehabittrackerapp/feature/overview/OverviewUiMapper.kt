@@ -12,7 +12,8 @@ fun OverviewData.toUiState(formatter: DecimalFormatter, locale: Locale): Overvie
     OverviewUiState.Content(
         points = points,
         habits = habits.map { it.toUi(formatter, locale) },
-        pendingRetirements = pendingRetirements.map { PendingRetirementUi(it.habitId, it.name) },
+        pendingRetirements = pendingRetirements.map { PendingRetirementUi(it.habitId, it.name, it.deadlineEpochMillis) },
+        hasRetiredHabits = retiredCount > 0,
     )
 
 private fun HabitOverview.toUi(formatter: DecimalFormatter, locale: Locale) = HabitCardUi(
