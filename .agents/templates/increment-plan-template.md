@@ -51,7 +51,9 @@ this plan, or the creator's recorded answer that a screen needs none.
 ## Device tiers
 
 Which devices run which suites, which device is the mandatory minimum API, which device the creator owns,
-and the smallest-screen tier used for Compose tests.
+the smallest-screen tier used for Compose tests, and the local
+[device budget](../skills/ht-device-tiers/SKILL.md#device-budget-in-increment-work) (default: the minimum-API device
+for SQL-facing tests only, at most three runs) and the screens to capture.
 
 ## Process
 

@@ -89,7 +89,9 @@ Every sent prompt is a body plus the envelope from the [queue item template](../
    started and received its first prompt. Write the agent's first checkpoint (its `Agent:` line, the item as `Task:`)
    if it has not, and record the pane in `.herdr/team.md`.
 4. **Hand out the build.** Write the sent prompt to the queue and deliver it (as the first prompt, or with `hc send`).
-   The build item names the approved mockups as the look to build.
+   The build item names the approved mockups as the look to build, the local
+   [device budget](../ht-device-tiers/SKILL.md#device-budget-in-increment-work) and the screens to capture under the
+   [capture rule](../ht-emulator-validation/SKILL.md#what-to-capture).
 5. **Wait.** The worker ends each item with the report line, which reaches this pane as
    `Herdr: your helper ... reports: Reply ready: <id> (<status>) Details: <reply file>`. Do not poll.
 6. **Verify the build.** Read the reply. Check the branch and commits, the pull request (base, head, body against the
@@ -97,7 +99,7 @@ Every sent prompt is a body plus the envelope from the [queue item template](../
    diff for changes the reply does not mention. Local result files older than the last code commit are not evidence
    for it; say so in the review item. Check the pull request body for local file paths and for promises of actions the
    builder was not authorized to take (for example a comment it may not post), and correct them. Compare the
-   builder's screenshots with the approved mockups and list any difference for the review.
+   builder's screenshots with the approved mockups once and list any difference for the review.
 7. **Review.** Send the review item; it names the approved mockups, and the reviewer checks the built screens against
    them. When it replies, check that the review is posted at the pinned head (`gh pr view`),
    and read the verdict, the findings and their merge impact.

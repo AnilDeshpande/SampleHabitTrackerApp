@@ -22,8 +22,8 @@ repository-local skill.
 | 0. Intake and preflight | [planning](../ht-increment-planning/SKILL.md), with [audit](../ht-foundation-audit/SKILL.md) for an unfamiliar repository | Screens named; documents read; environment and IDE state known; branch is not `main` |
 | 1. Plan | [planning](../ht-increment-planning/SKILL.md) | Plan, state map, screen mockups and decisions approved and saved |
 | 2. Layers 1 to 3 | this skill | Per layer: named tests green, a mutation check, device evidence where SQL is involved, one commit |
-| 3. Layer 4 | [screens](../ht-screen-implementation/SKILL.md) | ViewModel and Compose tests green on every tier, including the smallest screen |
-| 4. Look at it | [emulator validation](../ht-emulator-validation/SKILL.md) | Every included state seen on a device; process death, dark mode and large font checked |
+| 3. Layer 4 | [screens](../ht-screen-implementation/SKILL.md) | ViewModel tests green on the host and Compose tests on the smallest-screen tier; CI runs both device tiers |
+| 4. Look at it | [emulator validation](../ht-emulator-validation/SKILL.md) | The captures its [capture rule](../ht-emulator-validation/SKILL.md#what-to-capture) names, each read once |
 | 5. Record | this skill | [Increment record](../../templates/increment-record-template.md) written |
 | 6. Handoff | [pull request handoff](../ht-pr-handoff/SKILL.md) | Pull request opened with verified numbers; CI state reported |
 
@@ -70,8 +70,10 @@ For each layer in order, do all of the following before the next layer starts:
 3. **Tests, named from the documents.** Take the cases from the architecture's traceability and verification tables and the
    LLD's verification obligations. Share fixtures between the host and device tiers so both assert the same things.
 4. **Mutation check.** Use [targeted mutation testing](#targeted-mutation-testing) for the rule most likely to regress.
-5. **Device evidence** when the layer is SQL-facing or UI-facing, through [device tiers](../ht-device-tiers/SKILL.md). Evidence for
-   the minimum API counts only from that API; record API level and platform SQLite version.
+5. **Device evidence** when the layer is SQL-facing or UI-facing, through [device tiers](../ht-device-tiers/SKILL.md) and within its
+   [device budget](../ht-device-tiers/SKILL.md#device-budget-in-increment-work): SQL-facing scenarios on the minimum API, UI tests
+   on the smallest-screen tier, only the classes the layer changes. Evidence for the minimum API counts only from that API;
+   record API level and platform SQLite version.
 6. **Commit.** Update the graph first when one exists. Use the attribution lines the session provides.
 7. **Report** to the creator in one short table: what was built, tests and counts, evidence, anything surprising.
 
@@ -128,7 +130,7 @@ and restored result. Record a surviving mutation as a coverage gap. Never carry 
 
 ## Close-out
 
-1. Run every build, test and lint command from the final state on every tier; record counts and accepted warnings.
+1. Run every build, test and lint command once from the final state, with each tier's full suite; record counts and accepted warnings.
 2. Run [emulator validation](../ht-emulator-validation/SKILL.md) and curate the evidence outside the repository. Optionally start the
    read-only independent check. Confirm that the CI workflow covers what the increment adds (a new tier or module needs a CI job).
 3. Write the [increment record](../../templates/increment-record-template.md) under `docs/implementation/`.

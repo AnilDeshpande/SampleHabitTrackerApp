@@ -72,7 +72,7 @@ Plan bottom-up and give each layer a checkpoint the architecture's verification 
 | 1. Domain rules | Models and pure rule services, no Android imports | Host tests for the cases the architecture's traceability table names |
 | 2. Database and repository | Schema, migration, guards, DAOs, repository commands, read models | Real in-memory tests; the same scenarios on a file-backed database on the mandatory minimum API |
 | 3. Execution and coordination | Command runner, lifecycle observer, tickers, ports, DI modules | Tests for admission, cancellation ownership and scheduling under virtual time |
-| 4. ViewModels and UI | Theme, navigation, ViewModels, screens | ViewModel tests, Compose tests on every tier including the smallest screen, and the app run on devices |
+| 4. ViewModels and UI | Theme, navigation, ViewModels, screens | ViewModel tests, Compose tests on the smallest-screen tier (CI runs both device tiers), and the changed screens seen on a device |
 
 Say what is deferred. Record the schema decision explicitly (a real migration when a version already exists).
 
