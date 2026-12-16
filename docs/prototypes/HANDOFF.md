@@ -455,10 +455,10 @@ State families: NoFinalizedResults, ActiveHistory, AcknowledgedMissHistory, Targ
 
 | State | S-number | Trigger | Visible content / constraint |
 |---|---|---|---|
-| Saved result history | S7 | S6 Review habit | Meditation · Daily · minutes; Active run 2 · Success streak 1; 11 Oct · target 10 · total 12<br>Success · +10 points; Back to Overview |
+| Saved result history | S7 | S6 Review habit | Meditation · Daily · minutes; Active run 2 · Success streak 1; 11 Oct · 12 / 10 minutes<br>Success · +10 points; Back to Overview |
 | Target change history | S37 | S36 Review habit | Morning meditation · Daily · minutes; Today’s occurrence is still open.; Target 10 → 15<br>Effective: 11 Oct<br>Saved today — Daily / Custom: open period changes now. No open period: next occurrence. |
 | Superseded target retained | S42 | S41 Review habit | Reading · Weekly · pages; Target changes<br>30 from 19 Oct · Superseded<br>40 from 19 Oct · Applies; Historical results keep original targets |
-| Misses acknowledged | S68 | S67 Review habit | Meditation · Daily<br>Active run 11 · Streak 0; 9 Oct · 0 / 10 · Missed · −1<br>10 Oct · 8 / 10 · Missed · −1; No unacknowledged misses; Back to Overview — Opening review acknowledges; history and points do not change. |
+| Misses acknowledged | S68 | S67 Review habit | Meditation · Daily<br>Active run 11 · Streak 0; 10 Oct · 8 / 10 minutes<br>Missed · −1 point<br>9 Oct · 0 / 10 minutes<br>Missed · −1 point; No unacknowledged misses; Back to Overview — Newest first; opening review acknowledges; history and points do not change. |
 | Opened from notification | S71 | S70 Tap notification | Meditation · Daily; 9 Oct · Missed · −1<br>10 Oct · Missed · −1; Miss count and notification cleared; Back to Overview — Explicit Android stack: Overview → Review. Back returns Overview. |
 | Badge in history | S75 | S74 Review habit | Meditation · Daily; 11 Oct · 10 / 10<br>Success · +10 points; 21-Day Consistency<br>Earned: 12 Oct; 18 successes across 21 dates |
 | Read-only retired history | S82 | S81 Review Meditation | Meditation · Retired · Daily; 10 Oct · 10 / 10 minutes<br>Success · +10 points; Target 10 → 15<br>Effective 11 Oct; 11 Oct · Cancelled<br>Frozen total: 0 / 15 · 0 points; No progress, edit or reactivate; Back to retired list — Same history as before retirement: balance 10 retained; no reactivation. |
@@ -683,7 +683,7 @@ All strings below are **draft** unless indicated otherwise; approval of the flow
 | progress.007 | button.text | Save total | S4, S25, S27, S28, S51, S53, S55, S57, S60, S99, S113 | draft |
 | progress.008 | button.text | Close | S4, S25, S28, S51, S53, S55, S56, S57, S61, S99, S113 | draft |
 | progress.009 | field.value | 8 | S25, S51, S53 | draft |
-| progress.010 | text.text | Meditation · Current period<br>Target: 10 minutes | S27 | draft |
+| progress.010 | text.text | Meditation · 11 Oct · ends 12 Oct 00:00<br>Target: 10 minutes | S27 | draft |
 | progress.011 | field.value | 1e3 | S27 | draft |
 | progress.012 | field.error | Use a nonnegative decimal | S27 | draft |
 | progress.013 | field.value | 0 | S28 | draft |
@@ -747,7 +747,7 @@ All strings below are **draft** unless indicated otherwise; approval of the flow
 | review.001 | bar.text | Habit review | S7, S37, S42, S68, S71, S75, S82, S112 | draft |
 | review.002 | text.text | Meditation · Daily · minutes | S7 | draft |
 | review.003 | text.text | Active run 2 · Success streak 1 | S7 | draft |
-| review.004 | card.text | 11 Oct · target 10 · total 12<br>Success · +10 points | S7 | draft |
+| review.004 | card.text | 11 Oct · 12 / 10 minutes<br>Success · +10 points | S7 | draft |
 | review.005 | button.text | Back to Overview | S7, S68, S71 | draft |
 | review.006 | text.text | Morning meditation · Daily · minutes | S37 | draft |
 | review.007 | empty.text | Today’s occurrence is still open. | S37 | draft |
@@ -757,7 +757,7 @@ All strings below are **draft** unless indicated otherwise; approval of the flow
 | review.011 | card.text | Target changes<br>30 from 19 Oct · Superseded<br>40 from 19 Oct · Applies | S42 | draft |
 | review.012 | text.text | Historical results keep original targets | S42 | draft |
 | review.013 | text.text | Meditation · Daily<br>Active run 11 · Streak 0 | S68 | draft |
-| review.014 | card.text | 9 Oct · 0 / 10 · Missed · −1<br>10 Oct · 8 / 10 · Missed · −1 | S68 | draft |
+| review.014 | card.text | 10 Oct · 8 / 10 minutes<br>Missed · −1 point<br>9 Oct · 0 / 10 minutes<br>Missed · −1 point | S68 | draft |
 | review.015 | text.text | No unacknowledged misses | S68 | draft |
 | review.016 | text.text | Meditation · Daily | S71, S75, S112 | draft |
 | review.017 | card.text | 9 Oct · Missed · −1<br>10 Oct · Missed · −1 | S71 | draft |

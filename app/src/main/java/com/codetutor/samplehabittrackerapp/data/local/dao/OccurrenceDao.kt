@@ -17,6 +17,18 @@ interface OccurrenceDao {
     @Query("SELECT * FROM occurrences WHERE habitId = :habitId ORDER BY startInclusiveEpochMillis, occurrenceId")
     suspend fun forHabit(habitId: Long): List<OccurrenceEntity>
 
+    @Query("SELECT * FROM occurrences WHERE occurrenceId = :occurrenceId AND habitId = :habitId")
+    suspend fun getForHabit(habitId: Long, occurrenceId: Long): OccurrenceEntity?
+
+    @Query("SELECT * FROM occurrences WHERE habitId = :habitId AND status = 'OPEN' AND startInclusiveEpochMillis <= :now AND endExclusiveEpochMillis > :now ORDER BY startInclusiveEpochMillis DESC, occurrenceId DESC LIMIT 1")
+    suspend fun current(habitId: Long, now: Long): OccurrenceEntity?
+
+    @Query("UPDATE occurrences SET progress = :progress WHERE occurrenceId = :occurrenceId AND habitId = :habitId AND status = 'OPEN'")
+    suspend fun replaceProgress(habitId: Long, occurrenceId: Long, progress: java.math.BigDecimal): Int
+
+    @Query("UPDATE occurrences SET missAcknowledgedAtEpochMillis = :now WHERE habitId = :habitId AND status = 'FINALIZED' AND result = 'MISS' AND missAcknowledgedAtEpochMillis IS NULL")
+    suspend fun acknowledgeMisses(habitId: Long, now: Long): Int
+
     /** Elapsed open rows of ACTIVE habits in the total order that makes the balance deterministic. */
     @Query(
         "SELECT o.* FROM occurrences o JOIN habits h ON h.habitId = o.habitId " +

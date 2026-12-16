@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.codetutor.samplehabittrackerapp.feature.overview.HabitSavedFeedback
+import com.codetutor.samplehabittrackerapp.feature.overview.TotalSavedFeedback
 import com.codetutor.samplehabittrackerapp.navigation.OverviewResult
 import com.codetutor.samplehabittrackerapp.ui.theme.SampleHabitTrackerAppTheme
 import org.junit.Assert.assertEquals
@@ -78,6 +79,20 @@ class HabitSavedFeedbackTest {
 
         returnFromCreate(askPermission = false)
         compose.onNodeWithText("Habit saved").assertIsDisplayed()
+    }
+
+    @Test fun totalSavedIsConsumedAndShownOnce() {
+        compose.setContent {
+            val snackbar = androidx.compose.runtime.remember { SnackbarHostState() }
+            Box { SnackbarHost(snackbar) }
+            TotalSavedFeedback(results, snackbar)
+        }
+        compose.runOnIdle { results[OverviewResult.KEY_TOTAL_SAVED] = true }
+        compose.onNodeWithText("Total saved").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(false, results.get<Boolean>(OverviewResult.KEY_TOTAL_SAVED)) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTextCount("Total saved") == 0 }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(0, compose.onAllNodesWithTextCount("Total saved"))
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistYet() = assertDoesNotExist()

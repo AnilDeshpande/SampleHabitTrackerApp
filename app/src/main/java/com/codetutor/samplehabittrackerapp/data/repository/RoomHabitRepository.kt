@@ -8,6 +8,12 @@ import com.codetutor.samplehabittrackerapp.data.local.entity.HabitEntity
 import com.codetutor.samplehabittrackerapp.data.local.toDomain
 import com.codetutor.samplehabittrackerapp.domain.model.HabitStatus
 import com.codetutor.samplehabittrackerapp.domain.model.OverviewData
+import com.codetutor.samplehabittrackerapp.domain.model.ProgressReadModel
+import com.codetutor.samplehabittrackerapp.domain.model.HabitHistory
+import com.codetutor.samplehabittrackerapp.domain.model.SaveProgressResult
+import com.codetutor.samplehabittrackerapp.domain.rules.HistorySelector
+import com.codetutor.samplehabittrackerapp.domain.rules.ProgressPolicy
+import com.codetutor.samplehabittrackerapp.domain.rules.ProgressDecision
 import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
 import com.codetutor.samplehabittrackerapp.domain.repository.HabitRepository
 import com.codetutor.samplehabittrackerapp.domain.repository.ReconcileSummary
@@ -75,6 +81,78 @@ class RoomHabitRepository @Inject constructor(
                 }
                 .distinctUntilChanged(),
         )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeProgress(habitId: Long, occurrenceId: Long?): Flow<ProgressReadModel?> = flow {
+        val db = provider.get()
+        emitAll(db.invalidationTracker.createFlow("app_state", "habits", "occurrences", "badges", "reconciliation_lock")
+            .mapLatest {
+                db.withTransaction {
+                    val snapshot = clock.snapshot()
+                    val rows = db.overviewDao().read()
+                    val habit = assembler.assemble(rows.pointsBalance, rows.habits.map { it.toDomain() },
+                        rows.occurrences.map { it.toDomain() }, rows.habitIdsWithBadge, snapshot)
+                        .habits.firstOrNull { it.habitId == habitId }
+                    if (habit == null) null else {
+                        val current = db.occurrenceDao().current(habitId, snapshot.epochMillis)?.toDomain()
+                        val bound = occurrenceId?.let { db.occurrenceDao().getForHabit(habitId, it)?.toDomain() } ?: current.takeIf { occurrenceId == null }
+                        ProgressReadModel(habit, bound, current)
+                    }
+                }
+            }.distinctUntilChanged())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeHistory(habitId: Long): Flow<HabitHistory?> = flow {
+        val db = provider.get()
+        emitAll(db.invalidationTracker.createFlow("app_state", "habits", "occurrences", "badges", "reconciliation_lock")
+            .mapLatest {
+                db.withTransaction {
+                    val snapshot = clock.snapshot()
+                    val rows = db.overviewDao().read()
+                    val occurrences = rows.occurrences.map { it.toDomain() }
+                    val habit = assembler.assemble(rows.pointsBalance, rows.habits.map { it.toDomain() },
+                        occurrences, rows.habitIdsWithBadge, snapshot).habits.firstOrNull { it.habitId == habitId }
+                    habit?.let { HabitHistory(it, HistorySelector().select(habitId, occurrences)) }
+                }
+            }.distinctUntilChanged())
+    }
+
+    override suspend fun saveProgress(habitId: Long, occurrenceId: Long, rawText: String, locale: Locale): SaveProgressResult {
+        val db = provider.get()
+        val engine = engine()
+        var catchUpChanged = false
+        val result = db.withTransaction {
+            db.reconciliationLockDao().acquire()
+            val snapshot = clock.snapshot()
+            catchUpChanged = engine.reconcile(snapshot).changedAnything
+            val status = db.habitDao().get(habitId)?.status
+            val requested = db.occurrenceDao().getForHabit(habitId, occurrenceId)?.toDomain()
+            val current = db.occurrenceDao().current(habitId, snapshot.epochMillis)?.toDomain()
+            when (val decision = ProgressPolicy(validator).decide(habitId, status, requested, current, rawText, locale)) {
+                is ProgressDecision.Replace -> {
+                    check(db.occurrenceDao().replaceProgress(habitId, occurrenceId, decision.total) == 1)
+                    SaveProgressResult.Saved
+                }
+                is ProgressDecision.Late -> SaveProgressResult.Late(decision.occurrence, current)
+                is ProgressDecision.Invalid -> SaveProgressResult.Invalid(decision.error)
+                ProgressDecision.NoCurrentOccurrence -> SaveProgressResult.NoCurrentOccurrence
+                ProgressDecision.Unavailable -> SaveProgressResult.Unavailable
+            }
+        }
+        if (catchUpChanged || result is SaveProgressResult.Saved) _boundaryChanges.tryEmit(Unit)
+        return result
+    }
+
+    override suspend fun acknowledgeMisses(habitId: Long) {
+        val db = provider.get()
+        db.withTransaction {
+            if (db.habitDao().get(habitId)?.status == HabitStatus.ACTIVE) {
+                db.occurrenceDao().acknowledgeMisses(habitId, clock.now().toEpochMilli())
+                db.notificationEventDao().suppressForHabit(habitId)
+            }
+        }
     }
 
     override suspend fun reconcile(): ReconcileSummary {

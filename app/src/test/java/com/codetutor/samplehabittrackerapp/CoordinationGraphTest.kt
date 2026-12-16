@@ -6,6 +6,8 @@ import com.codetutor.samplehabittrackerapp.core.lifecycle.ForegroundCoordinator
 import com.codetutor.samplehabittrackerapp.core.time.BoundaryTicker
 import com.codetutor.samplehabittrackerapp.core.work.CommandResult
 import com.codetutor.samplehabittrackerapp.core.work.CommandRunner
+import com.codetutor.samplehabittrackerapp.core.work.ProgressCommands
+import com.codetutor.samplehabittrackerapp.domain.model.SaveProgressResult
 import com.codetutor.samplehabittrackerapp.core.work.Submission
 import com.codetutor.samplehabittrackerapp.data.local.DatabaseProvider
 import com.codetutor.samplehabittrackerapp.di.ApplicationScope
@@ -48,6 +50,7 @@ class CoordinationGraphTest {
 
     @Inject lateinit var scheduler: TestCoroutineScheduler
     @Inject lateinit var runner: CommandRunner
+    @Inject lateinit var progressCommands: ProgressCommands
     @Inject lateinit var repository: HabitRepository
     @Inject lateinit var coordinator: ForegroundCoordinator
     @Inject lateinit var ticker: BoundaryTicker
@@ -94,6 +97,14 @@ class CoordinationGraphTest {
         // Once the first transaction finished, the slot is free and the duplicate-name rule decides.
         val again = (runner.submit(CommandRunner.CREATE_HABIT_KEY) { repository.createHabit(input, Locale.US) } as Submission.Accepted).ticket.await()
         assertEquals(CreateHabitResult.DuplicateName, (again as CommandResult.Success).value)
+    }
+
+    @Test fun realGraphRunsProgressSave() = runTest(scheduler) {
+        val created = repository.createHabit(input, Locale.US) as CreateHabitResult.Created
+        val occurrence = repository.observeProgress(created.habitId, null).first()!!.boundOccurrence!!.occurrenceId
+        val ticket = (progressCommands.save(created.habitId, occurrence, "3", Locale.US) as Submission.Accepted).ticket
+        assertEquals(CommandResult.Success(SaveProgressResult.Saved), ticket.await())
+        assertEquals("3", repository.observeProgress(created.habitId, occurrence).first()!!.boundOccurrence!!.progress.toPlainString())
     }
 
     @Test fun coordinationObjectsAreSingletons() {
