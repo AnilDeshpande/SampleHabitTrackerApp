@@ -46,9 +46,11 @@ Never touch any other device. The creator's device is `<serial or none>`: do not
 2. Commands: build, unit tests (counts per class), lint, the instrumented suite per tier on its own device.
 3. Mutations: demonstrate pass–fail–pass with named tests for material rules in an isolated checkout. Record any surviving mutants,
    already-failing reproductions or missing direct coverage.
-4. Devices: install, launch, and for each row of the screen-state map reach the state and capture it with
-   `.agents/skills/ht-emulator-validation/scripts/shot.sh`; read every image. Find controls with `ui-find.sh`. Check process death
-   (background, `am kill`, reopen from Recents), dark mode, 200% font scale and the smallest screen. Scan logcat for FATAL and ANR.
+4. Devices: install, launch, and for each state the capture rule in `.agents/skills/ht-emulator-validation/SKILL.md` names
+   (section "What to capture") reach it and capture it with `.agents/skills/ht-emulator-validation/scripts/shot.sh`; read each
+   image once and compare it with the approved mockup. Find controls with `ui-find.sh`. Check dark mode and the smallest screen,
+   and process death (background, `am kill`, reopen from Recents) and 200% font scale where that rule requires them. Do not
+   repeat on the minimum-API device what CI runs there. Scan logcat for FATAL and ANR.
 5. Report using `.agents/templates/increment-verification-report-template.md`, verdict and merge impact first. For a PR,
    include `.agents/templates/pr-finding-register-template.md` with exact diff anchors, expected behavior and evidence origin.
 

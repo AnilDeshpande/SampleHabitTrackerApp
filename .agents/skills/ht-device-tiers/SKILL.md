@@ -23,13 +23,33 @@ This is a repository-local skill. Native sub-agents are used only when the creat
 | Mandatory minimum API | A regular AVD, because the minimum API is below managed-device support | Boot it, then `ANDROID_SERIAL=<serial> ./gradlew :app:connectedDebugAndroidTest` |
 
 Select the minimum-API device explicitly by serial so a connected higher-API device can never satisfy
-the minimum-API job. The same instrumented suites run on both tiers.
+the minimum-API job. In CI, in foundation work and at an increment's close-out, the same instrumented suites run on both
+tiers; during an increment, local runs follow the [device budget](#device-budget-in-increment-work).
 Run focused SQL, contention and migration checks on the minimum-API device as soon as the scenario is runnable. The
 [Room test guidance](../ht-increment-implementation/SKILL.md#time-and-room-tests) covers shared fixtures and trace selection.
 
 The tiers also differ in **screen size**. UI tests that pass on a tall device can fail on a shorter one that scrolls, so
 name the smallest-screen tier in the plan and run Compose tests there. A creator's own emulator (often a large Pixel)
 is a valid extra tier but never replaces either of these.
+
+## Device budget in increment work
+
+CI runs the full instrumented suite on both tiers on every push, so local device runs during an increment are for
+evidence CI cannot give and for fast feedback on what changed. Device time, not test time, is the cost: a cold boot of
+the minimum-API image, its first-install hang and repeated full runs take far longer than the tests themselves.
+
+1. **The minimum-API device runs SQL-facing tests only:** guards, migrations, contention and the other database
+   scenarios the documents require on that API. ViewModel and Compose tests run locally on the smallest-screen managed
+   tier only.
+2. **Boot it once,** when the first SQL-facing scenario is runnable, and keep it running until close-out. Do not stop it
+   to run the managed tier. Serialize only first boots and first installs.
+3. **While building, run only the classes being changed:**
+   `-Pandroid.testInstrumentationRunnerArguments.class=<fully qualified class>[,<class>]`. Run each tier's full suite
+   once, from the final state, at close-out.
+4. **Keep to the budget the plan or the queue item sets.** By default that is at most three local runs on the
+   minimum-API device, the close-out run included. Report any run beyond it with the reason.
+
+Foundation work and [foundation verification](../ht-foundation-verification/SKILL.md) keep the full suites on both tiers.
 
 ## Procedure
 

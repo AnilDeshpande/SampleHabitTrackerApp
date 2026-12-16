@@ -29,8 +29,9 @@ Screens and states included (by S-number), what was deferred, and the placeholde
 
 ### Device inspection
 
-Devices used and who owns them; each state seen; process death (how it was done); dark mode; large font; logs scanned
-for crashes. List the curated screenshots by caption; they are attached to the pull request, not committed.
+Devices used and who owns them; the states the [capture rule](../skills/ht-emulator-validation/SKILL.md#what-to-capture)
+names, light and dark; process death (how it was done) and large font, or why the rule did not require them; logs scanned
+for crashes; local device runs against the budget. List the curated screenshots by caption; they are attached to the pull request, not committed.
 
 ## Decisions taken while building
 

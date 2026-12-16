@@ -82,13 +82,14 @@ repository-local skill.
 
 1. Fill the state map's remaining columns; write the state and effect types; confirm every value has an owner in a lower layer.
 2. Theme and navigation host with placeholders. 3. ViewModels with their tests. 4. Screens with their Compose tests.
-5. Build, run every tier, fix test-design faults separately from product defects.
+5. Build, run the smallest-screen tier (CI runs the others; see the
+   [device budget](../ht-device-tiers/SKILL.md#device-budget-in-increment-work)), fix test-design faults separately from product defects.
 6. Hand off to [emulator validation](../ht-emulator-validation/SKILL.md); fix what looking finds and add a test where a test could
    have caught it.
 
 ## Stopping boundary
 
-Stop when every map row has a passing test on every tier and the app builds and installs. Looking at it on a device is
+Stop when every map row has a passing test on the smallest-screen tier and the app builds and installs. Looking at it on a device is
 [validation](../ht-emulator-validation/SKILL.md).
 
 For the next stage and its gates, use [the navigator](../ht-next/SKILL.md).
