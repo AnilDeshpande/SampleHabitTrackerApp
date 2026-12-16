@@ -50,7 +50,7 @@ None identified beyond the recorded design interpretation and D1–D10.
 
 ## Not covered
 
-The device race test proves the deadline result, not a forced gate-wait trace. Android notification cancellation, late-Undo messaging, multiple-pending visual coverage and retired-history screens are deferred. Review round 1 completed against `96cbff3`; F-01 is addressed by `c40c0fb`, with current-head CI to be recorded below. Graphify's code graph was refreshed; semantic document extraction was not.
+The device race test proves the deadline result, not a forced gate-wait trace. Android notification cancellation, late-Undo messaging, multiple-pending visual coverage and retired-history screens are deferred. Review round 1 completed against `96cbff3`; F-01 is addressed by `c40c0fb`. At `69bb088`, hosted host and API 34 jobs passed, while the API 24 runner failed before test execution during emulator installation; details are below. Graphify's code graph was refreshed; semantic document extraction was not.
 
 ## Document corrections found
 
@@ -76,8 +76,8 @@ Reviewer: `sample-habit-tracker/reviewer`, Claude Sonnet 5.5, high. Review poste
 
 | Fix publication | State |
 | --- | --- |
-| Pushed branch head | `cf4733a3db9247d7b4ce711fe3c7cf33bbaef308`; `1b4f389f97e75c20b746d077112f29a7543ee8b2` not yet pushed. |
-| CI at `cf4733a` | Run 49744368766: host success; API 24 failed launching repeated test activities; API 34 crashed after 91 tests during Room executor shutdown. Both failures were in the new test's repeated ActivityScenario lifecycle, corrected in `1b4f389`. |
-| New-head CI | Pending; update after hosted CI completes. |
-| F-01 thread | Open; one reply with fix commit and test will be posted after publication. |
+| Pushed branch head | `69bb0883a2032c9788f59656e7a0ddcf5c3287de` (at CI run 49746528911). |
+| CI at `69bb088` | Run 49746528911: host job 153247404779 and API 34 job 153247404875 passed. API 24 job 153247404247 failed before tests launched: adb reported the emulator offline, then `ShellCommandUnresponsiveException` occurred while installing the split APK. This run provides no API 24 test result. The harness workflow 49746528942 passed. |
+| Local API 36 | Full `pixel2Api36DebugAndroidTest`: 93 passed, including the 8 F-01 cases at font scale 2.0. |
+| F-01 thread | Open; one reply with fix commit and test will be posted below the review. |
 | Independent re-review | Pending the reviewer pane's bounded re-review. |
