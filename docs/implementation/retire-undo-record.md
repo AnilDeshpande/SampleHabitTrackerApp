@@ -50,7 +50,7 @@ None identified beyond the recorded design interpretation and D1–D10.
 
 ## Not covered
 
-The device race test proves the deadline result, not a forced gate-wait trace. Android notification cancellation, late-Undo messaging, multiple-pending visual coverage and retired-history screens are deferred. The independent reviewer and hosted CI have not yet run. Graphify's code graph was refreshed; semantic document extraction was not.
+The device race test proves the deadline result, not a forced gate-wait trace. Android notification cancellation, late-Undo messaging, multiple-pending visual coverage and retired-history screens are deferred. Review round 1 completed against `96cbff3`; F-01 is addressed by `c40c0fb`, with current-head CI to be recorded below. Graphify's code graph was refreshed; semantic document extraction was not.
 
 ## Document corrections found
 
@@ -61,3 +61,22 @@ The device race test proves the deadline result, not a forced gate-wait trace. A
 ## Next increment
 
 Retired list and read-only history, with the other deferred states planned separately.
+
+## Review round 1
+
+Reviewer: `sample-habit-tracker/reviewer`, Claude Sonnet 5.5, high. Review posted as GitHub review 6366328441 (`COMMENT`) against `96cbff375b2e8e85d40c302ce274a9a602a210b9`. The creator's Critical/High-only decision (2026-12-16) applies to this round.
+
+| Finding | Severity / merge impact | Outcome | Evidence |
+| --- | --- | --- | --- |
+| [F-01](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/14#discussion_r4942003006) | High / blocks merge | Fixed in `c40c0fb1d84402d739c48938c02ad355d2720cff`. The dialog is height-bounded; title, body and failure text scroll above the action row. | `RetirementDialogLayoutTest.actionsStayVisibleAndContentScrollsAt200PercentInBothOrientations`: 8 cases on `pixel2Api36` at font scale 2.0; Cancel and Retire each remain at least 48dp, displayed, clickable and on-screen. Scrolling leaves their positions fixed. Full API 36 suite: 93 passed. Captures: landscape 200% long name; portrait 200% long name with confirm failure. |
+| F-02 | Medium / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
+| F-03 | Medium / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
+| F-04 | Low / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
+| F-05 | Low / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
+
+| Fix publication | State |
+| --- | --- |
+| Pushed branch head | Pending push of `c40c0fb1d84402d739c48938c02ad355d2720cff`. |
+| New-head CI | Pending; update after hosted CI completes. |
+| F-01 thread | Open; one reply with fix commit and test will be posted after publication. |
+| Independent re-review | Pending the reviewer pane's bounded re-review. |
