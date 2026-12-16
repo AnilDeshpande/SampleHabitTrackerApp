@@ -68,7 +68,7 @@ Reviewer: `sample-habit-tracker/reviewer`, Claude Sonnet 5.5, high. Review poste
 
 | Finding | Severity / merge impact | Outcome | Evidence |
 | --- | --- | --- | --- |
-| [F-01](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/14#discussion_r4942003006) | High / blocks merge | Fixed in `c40c0fb1d84402d739c48938c02ad355d2720cff`. The dialog is height-bounded; title, body and failure text scroll above the action row. | `RetirementDialogLayoutTest.actionsStayVisibleAndContentScrollsAt200PercentInBothOrientations`: 8 cases on `pixel2Api36` at font scale 2.0; Cancel and Retire each remain at least 48dp, displayed, clickable and on-screen. Scrolling leaves their positions fixed. Full API 36 suite: 93 passed. Captures: landscape 200% long name; portrait 200% long name with confirm failure. |
+| [F-01](https://github.com/AnilDeshpande/SampleHabitTrackerApp/pull/14#discussion_r4942003006) | High / blocks merge | Fixed in `c40c0fb1d84402d739c48938c02ad355d2720cff`; test lifecycle stabilization in `1b4f389f97e75c20b746d077112f29a7543ee8b2`. The dialog is height-bounded; title, body and failure text scroll above the action row. | `RetirementDialogLayoutTest.actionsStayVisibleAndContentScrollsAt200PercentInBothOrientations`: 8 cases on `pixel2Api36` at font scale 2.0; Cancel and Retire each remain at least 48dp, displayed, clickable and on-screen. Scrolling leaves their positions fixed. Full API 36 suite: 93 passed. Captures: landscape 200% long name; portrait 200% long name with confirm failure. |
 | F-02 | Medium / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
 | F-03 | Medium / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
 | F-04 | Low / not merge-blocking | Deferred by the creator's Critical/High-only decision. | No code change. |
@@ -76,7 +76,8 @@ Reviewer: `sample-habit-tracker/reviewer`, Claude Sonnet 5.5, high. Review poste
 
 | Fix publication | State |
 | --- | --- |
-| Pushed branch head | Pending push of `c40c0fb1d84402d739c48938c02ad355d2720cff`. |
+| Pushed branch head | `cf4733a3db9247d7b4ce711fe3c7cf33bbaef308`; `1b4f389f97e75c20b746d077112f29a7543ee8b2` not yet pushed. |
+| CI at `cf4733a` | Run 49744368766: host success; API 24 failed launching repeated test activities; API 34 crashed after 91 tests during Room executor shutdown. Both failures were in the new test's repeated ActivityScenario lifecycle, corrected in `1b4f389`. |
 | New-head CI | Pending; update after hosted CI completes. |
 | F-01 thread | Open; one reply with fix commit and test will be posted after publication. |
 | Independent re-review | Pending the reviewer pane's bounded re-review. |
