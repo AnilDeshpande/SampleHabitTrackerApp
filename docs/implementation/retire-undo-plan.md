@@ -48,6 +48,7 @@ S79 and S84 look exactly like S76: the card returns unchanged.
 | D6 | Notifications | Engineering; lead | `ConfirmRetirement` marks the habit's PENDING/RETRYABLE notification events SUPPRESSED in its transaction (approved contract, one SQL update). Android notification cancellation is deferred with notifications. | No |
 | D7 | Habit not ACTIVE when the dialog opens or Retire is tapped | Engineering; lead | The dialog closes without a command; a confirm that finds the habit not ACTIVE changes nothing and returns to Overview. | No |
 | D8 | Which cards offer Retire | Engineering; lead | Every ACTIVE habit, whatever its period state; with no open occurrence nothing is frozen or cancelled. | No |
+| D10 | Command and dialog-read failures | Product; creator, 2026-12-16 | Confirm failure keeps the dialog open with “Retirement could not be completed. Try again.” and Retire retries. Undo failure keeps the pending row with “Undo could not be completed. Try again.” and Undo retries while timely; D5 applies at expiry. Dialog read failure shows “Try again to load your saved habits.” with Retry and Cancel; no command is submitted until the read succeeds. | No |
 | D9 | Schema | Engineering; lead | No change: the columns, statuses and guards exist. A change found necessary needs a real migration and the creator's approval. | Yes if needed |
 
 ## Layers and checkpoints
