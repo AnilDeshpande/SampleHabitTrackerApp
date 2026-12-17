@@ -327,6 +327,58 @@ object RepositoryScenarios {
         assertTrue(fx.overview().isEmpty)
     }
 
+    suspend fun retirementSuppressesOnlyOwnUnsentEvents(fx: RepositoryFixture) {
+        val first = (fx.create() as CreateHabitResult.Created).habitId
+        fx.create(raw(name = "Reading"))
+        fx.at("2026-10-14T10:00:00Z")
+        fx.repository.reconcile()
+        fx.exec("UPDATE notification_events SET deliveryState = 'RETRYABLE' WHERE habitId = ? AND eventId = (SELECT MIN(eventId) FROM notification_events WHERE habitId = ?)", first, first)
+        fx.exec("UPDATE notification_events SET deliveryState = 'POSTED' WHERE habitId = ? AND eventId = (SELECT MAX(eventId) FROM notification_events WHERE habitId = ?)", first, first)
+        assertTrue(fx.repository.confirmRetirement(first))
+        assertEquals(listOf("SUPPRESSED", "SUPPRESSED", "POSTED"), fx.strings("SELECT deliveryState FROM notification_events WHERE habitId = 1 ORDER BY eventId"))
+        assertEquals(listOf("PENDING", "PENDING", "PENDING"), fx.strings("SELECT deliveryState FROM notification_events WHERE habitId = 2 ORDER BY eventId"))
+    }
+
+    suspend fun retirementConfirmAndUndo(fx: RepositoryFixture) {
+        val id = (fx.create() as CreateHabitResult.Created).habitId
+        val deadline = fx.clock.instant.toEpochMilli() + 10_000
+        val before = fx.overview().habits.single()
+        assertTrue(fx.repository.confirmRetirement(id))
+        assertEquals(deadline, fx.count("SELECT retirementDeadlineEpochMillis FROM habits"))
+        assertEquals(listOf("OPEN"), fx.strings("SELECT status FROM occurrences"))
+        assertFalse(fx.repository.confirmRetirement(id))
+        fx.clock.instant = fx.clock.instant.plusMillis(9_999)
+        assertTrue(fx.repository.undoRetirement(id))
+        assertEquals(listOf("ACTIVE"), fx.strings("SELECT status FROM habits"))
+        assertEquals(listOf("OPEN"), fx.strings("SELECT status FROM occurrences"))
+        assertEquals(0L, fx.overview().points)
+        val after = fx.overview().habits.single()
+        assertEquals(before.activeRun, after.activeRun)
+        assertEquals(before.successStreak, after.successStreak)
+    }
+
+    suspend fun retirementLateUndoSettles(fx: RepositoryFixture) {
+        val id = (fx.create() as CreateHabitResult.Created).habitId
+        assertTrue(fx.repository.confirmRetirement(id))
+        fx.clock.instant = fx.clock.instant.plusMillis(10_000)
+        assertFalse(fx.repository.undoRetirement(id))
+        assertEquals(listOf("RETIRED"), fx.strings("SELECT status FROM habits"))
+        assertEquals(listOf("CANCELLED"), fx.strings("SELECT status FROM occurrences"))
+        assertEquals(0L, fx.overview().points)
+        assertEquals(1, fx.overview().retiredCount)
+    }
+
+    suspend fun undoAfterPeriodEndFinalizesOnce(fx: RepositoryFixture) {
+        fx.at("2026-10-11T23:59:55Z")
+        val id = (fx.create() as CreateHabitResult.Created).habitId
+        assertTrue(fx.repository.confirmRetirement(id))
+        fx.clock.instant = fx.clock.instant.plusSeconds(6)
+        assertTrue(fx.repository.undoRetirement(id))
+        assertEquals(1L, fx.count("SELECT COUNT(*) FROM occurrences WHERE status = 'FINALIZED'"))
+        fx.repository.reconcile()
+        assertEquals(1L, fx.count("SELECT COUNT(*) FROM occurrences WHERE status = 'FINALIZED'"))
+    }
+
     suspend fun overviewReEmitsAfterACommittedChange(fx: RepositoryFixture) = coroutineScope {
         val becomesNonEmpty = async { withTimeout(10_000) { fx.repository.observeOverview().first { !it.isEmpty } } }
         fx.create()

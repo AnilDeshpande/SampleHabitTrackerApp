@@ -29,6 +29,7 @@ class OverviewAssembler(
         occurrences: List<Occurrence>,
         habitIdsWithBadge: Set<Long>,
         snapshot: TimeSnapshot,
+        retiredCount: Int = 0,
     ): OverviewData {
         val rowsByHabit = occurrences.groupBy { it.habitId }
         val active = habits
@@ -61,7 +62,7 @@ class OverviewAssembler(
             .filter { it.status == HabitStatus.PENDING_RETIREMENT }
             .sortedBy { it.habitId }
             .map { PendingRetirement(it.habitId, it.name, it.retirementDeadlineEpochMillis!!) }
-        return OverviewData(pointsBalance, active, pending)
+        return OverviewData(pointsBalance, active, pending, retiredCount)
     }
 
     /**

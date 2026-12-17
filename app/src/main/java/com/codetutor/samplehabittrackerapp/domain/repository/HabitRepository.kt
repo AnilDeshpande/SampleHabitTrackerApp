@@ -34,7 +34,8 @@ sealed interface CreateHabitResult {
 
 /**
  * Durable product truth. Every period-sensitive command runs in one transaction that acquires the
- * database gate, captures one time snapshot, and catches up all habits before its own write. An
+ * database gate and captures one time snapshot. Undo restores conditionally before catch-up; other
+ * commands catch up before their own write. An
  * ordinary failure surfaces as an exception and leaves nothing partially saved.
  */
 interface HabitRepository {
@@ -53,6 +54,10 @@ interface HabitRepository {
      * rolled-back or rejected command.
      */
     val boundaryChanges: Flow<Unit>
+
+    suspend fun confirmRetirement(habitId: Long): Boolean
+
+    suspend fun undoRetirement(habitId: Long): Boolean
 
     suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult
 

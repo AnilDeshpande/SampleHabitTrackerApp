@@ -46,7 +46,7 @@ class BoundaryTicker @Inject constructor(
     private suspend fun loop() = coroutineScope {
         val rearm = Channel<Unit>(Channel.CONFLATED)
         launch { catchUp.committed.collect { rearm.trySend(Unit) } }
-        // A committed Create Habit reconciles inside its own transaction and never passes through catch-up.
+        // Commands that change a boundary signal after their transactions commit.
         launch { repository.boundaryChanges.collect { rearm.trySend(Unit) } }
         launch { timeChanges.events.collect { runCatchUp() } }
 

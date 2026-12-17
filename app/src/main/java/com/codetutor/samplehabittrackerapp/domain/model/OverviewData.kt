@@ -32,6 +32,7 @@ data class OverviewData(
     val points: Long,
     val habits: List<HabitOverview>,
     val pendingRetirements: List<PendingRetirement>,
+    val retiredCount: Int = 0,
 ) {
     /** True when there is nothing to track and nothing pending: the no-habits state. */
     val isEmpty: Boolean get() = habits.isEmpty() && pendingRetirements.isEmpty()

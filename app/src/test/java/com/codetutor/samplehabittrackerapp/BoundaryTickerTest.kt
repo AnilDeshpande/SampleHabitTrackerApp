@@ -51,6 +51,8 @@ class BoundaryTickerTest {
         override val boundaryChanges: Flow<Unit> = creates
 
         override fun observeOverview(): Flow<OverviewData> = emptyFlow()
+        override suspend fun confirmRetirement(habitId: Long): Boolean = error("not used")
+        override suspend fun undoRetirement(habitId: Long): Boolean = error("not used")
         override suspend fun createHabit(raw: RawHabitInput, locale: Locale): CreateHabitResult = error("not used")
         override suspend fun nextBoundary(): Instant? {
             if (nextBoundaryFailures > 0) { nextBoundaryFailures--; error("database busy") }

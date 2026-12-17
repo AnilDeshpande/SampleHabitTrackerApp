@@ -103,5 +103,7 @@ class CommandRunner @Inject constructor(
 
     companion object {
         const val CREATE_HABIT_KEY = "habit.create"
+        fun retirementConfirmKey(habitId: Long) = "retirement.confirm:$habitId"
+        fun retirementUndoKey(habitId: Long) = "retirement.undo:$habitId"
     }
 }

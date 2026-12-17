@@ -51,6 +51,18 @@ class CommandRunnerTest {
         assertFalse(secondRan)
     }
 
+    @Test fun retirementKeysDistinguishCommandsAndHabits() = runTest {
+        val runner = runner()
+        val gate = CompletableDeferred<Unit>()
+        val confirm = runner.submit(CommandRunner.retirementConfirmKey(1)) { gate.await() }
+        val undo = runner.submit(CommandRunner.retirementUndoKey(1)) { gate.await() }
+        val other = runner.submit(CommandRunner.retirementConfirmKey(2)) { gate.await() }
+        assertTrue(confirm is Submission.Accepted && undo is Submission.Accepted && other is Submission.Accepted)
+        assertSame(Submission.Busy, runner.submit(CommandRunner.retirementConfirmKey(1)) { })
+        gate.complete(Unit)
+        confirm.ticket().await(); undo.ticket().await(); other.ticket().await()
+    }
+
     @Test fun differentKeysRunConcurrently() = runTest {
         val runner = runner()
         val gate = CompletableDeferred<Unit>()

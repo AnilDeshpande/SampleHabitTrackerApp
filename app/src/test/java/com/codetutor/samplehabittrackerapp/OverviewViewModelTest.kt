@@ -74,7 +74,7 @@ class OverviewViewModelTest {
     }
 
     private fun viewModel(repository: HabitRepository = fx.repository) =
-        OverviewViewModel(repository, coordinator(repository), DecimalFormatter())
+        OverviewViewModel(repository, coordinator(repository), DecimalFormatter(), fx.clock, com.codetutor.samplehabittrackerapp.core.work.CommandRunner(appScope))
 
     private fun OverviewViewModel.observe(): () -> OverviewUiState {
         uiScope.launch { uiState.collect { } }
@@ -83,6 +83,44 @@ class OverviewViewModelTest {
 
     private suspend fun awaitState(state: () -> OverviewUiState, predicate: (OverviewUiState) -> Boolean): OverviewUiState =
         withTimeout(15_000) { while (!predicate(state())) delay(10); state() }
+
+    @Test fun undoFailureShowsOnPendingRowAndRetryRestores() = runBlocking {
+        val id = (fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created).habitId
+        fx.repository.confirmRetirement(id)
+        var fail = true
+        val repo = object : HabitRepository by fx.repository {
+            override suspend fun undoRetirement(habitId: Long): Boolean {
+                if (fail) { fail = false; throw IOException("undo") }
+                return fx.repository.undoRetirement(habitId)
+            }
+        }
+        val model = viewModel(repo); val state = model.observe()
+        awaitState(state) { it is OverviewUiState.Content && it.pendingRetirements.isNotEmpty() }
+        model.onUndo(id)
+        awaitState(state) { it is OverviewUiState.Content && it.pendingRetirements.singleOrNull()?.undoFailed == true }
+        model.onUndo(id)
+        awaitState(state) { it is OverviewUiState.Content && it.habits.any { h -> h.habitId == id } }
+        Unit
+    }
+
+    @Test fun newPendingRowSamplesClockAtCommitRatherThanLastTick() = runBlocking {
+        val id = (fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created).habitId
+        val state = viewModel().observe()
+        awaitState(state) { it is OverviewUiState.Content && it.habits.isNotEmpty() }
+        fx.clock.instant = fx.clock.instant.plusMillis(900)
+        fx.repository.confirmRetirement(id)
+        val content = awaitState(state) { it is OverviewUiState.Content && it.pendingRetirements.isNotEmpty() } as OverviewUiState.Content
+        assertEquals(10L, content.pendingRetirements.single().secondsRemaining)
+    }
+
+    @Test fun recreatedCountdownUsesSavedDeadline() = runBlocking {
+        val id = (fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created).habitId
+        fx.repository.confirmRetirement(id)
+        fx.clock.instant = fx.clock.instant.plusMillis(2_001)
+        val state = viewModel().observe()
+        val content = awaitState(state) { it is OverviewUiState.Content && it.pendingRetirements.isNotEmpty() } as OverviewUiState.Content
+        assertEquals(8L, content.pendingRetirements.single().secondsRemaining)
+    }
 
     @Test fun aFreshDatabaseIsTheEmptyStateNotAnError() = runBlocking {
         val state = viewModel().observe()

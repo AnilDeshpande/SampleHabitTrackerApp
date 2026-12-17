@@ -60,6 +60,22 @@
     <string name="habit_last_miss_no_points">Last result: Missed</string>
     <string name="habit_pending_retirement">%1$s · Retirement pending</string>
 
+    <string name="retire_action">Retire habit</string>
+    <string name="retire_action_for">Retire %1$s</string>
+    <string name="retire_title">Retire %1$s?</string>
+    <string name="retire_body">Tracking stops. You have 10 seconds to undo; history and points remain.</string>
+    <string name="retire_confirm">Retire</string>
+    <string name="retire_confirm_failed">Retirement could not be completed. Try again.</string>
+    <string name="retire_undo">Undo retirement</string>
+    <string name="retire_undo_for">Undo retirement of %1$s</string>
+    <string name="retire_undo_failed">Undo could not be completed. Try again.</string>
+    <string name="overview_retired_empty_title">No active habits</string>
+    <string name="overview_retired_empty_body">Retired history is still available.</string>
+    <plurals name="retire_seconds_remaining">
+        <item quantity="one">Undo available: %d second</item>
+        <item quantity="other">Undo available: %d seconds</item>
+    </plurals>
+
     <!-- Create habit -->
     <string name="form_title">Create habit</string>
     <string name="form_name_label">Name</string>
@@ -99,6 +115,5 @@
     <string name="placeholder_body">This screen is not built yet.</string>
     <string name="placeholder_edit_habit">Edit habit</string>
     <string name="placeholder_record_progress">Record progress</string>
-    <string name="placeholder_retirement">Retire habit</string>
     <string name="placeholder_retired_habits">Retired habits</string>
 </resources>

@@ -52,8 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,6 +89,7 @@ fun OverviewRoute(
     onRetiredHabits: () -> Unit,
     onRecordProgress: (Long) -> Unit,
     onReviewHabit: (Long) -> Unit,
+    onRetireHabit: (Long) -> Unit,
     viewModel: OverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +120,8 @@ fun OverviewRoute(
         onRetry = viewModel::onRetry,
         onRecordProgress = onRecordProgress,
         onReviewHabit = onReviewHabit,
+        onRetireHabit = onRetireHabit,
+        onUndoRetirement = viewModel::onUndo,
     )
 }
 
@@ -159,6 +166,8 @@ fun OverviewScreen(
     onReviewHabit: (Long) -> Unit,
     modifier: Modifier = Modifier,
     timeDisplay: TimeDisplay = rememberTimeDisplay(),
+    onRetireHabit: (Long) -> Unit = {},
+    onUndoRetirement: (Long) -> Unit = {},
 ) {
     val createLabel = stringResource(R.string.overview_create_habit)
     Scaffold(
@@ -183,8 +192,8 @@ fun OverviewScreen(
                 OverviewUiState.Loading -> LoadingContent()
                 OverviewUiState.ReadError -> ReadErrorContent(onRetry)
                 is OverviewUiState.Content ->
-                    if (state.isEmpty) EmptyContent(state.points, onCreateHabit, onRetiredHabits)
-                    else HabitListContent(state, timeDisplay, onRetiredHabits, onRecordProgress, onReviewHabit)
+                    if (state.isEmpty) EmptyContent(state.points, state.hasRetiredHabits, onCreateHabit, onRetiredHabits)
+                    else HabitListContent(state, timeDisplay, onRetiredHabits, onRecordProgress, onReviewHabit, onRetireHabit, onUndoRetirement)
             }
         }
     }
@@ -249,7 +258,7 @@ private fun PointsCard(points: Long, modifier: Modifier = Modifier) {
 
 /** S1: no habits. Points first, then a centred first-habit prompt that scrolls under large text sizes. */
 @Composable
-private fun EmptyContent(points: Long, onCreateHabit: () -> Unit, onRetiredHabits: () -> Unit) {
+private fun EmptyContent(points: Long, hasRetiredHabits: Boolean, onCreateHabit: () -> Unit, onRetiredHabits: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         PointsCard(points, Modifier.padding(top = 8.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -270,13 +279,13 @@ private fun EmptyContent(points: Long, onCreateHabit: () -> Unit, onRetiredHabit
                 }
                 Spacer(Modifier.size(24.dp))
                 Text(
-                    stringResource(R.string.overview_empty_title),
+                    stringResource(if (hasRetiredHabits) R.string.overview_retired_empty_title else R.string.overview_empty_title),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    stringResource(R.string.overview_empty_body),
+                    stringResource(if (hasRetiredHabits) R.string.overview_retired_empty_body else R.string.overview_empty_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -297,6 +306,8 @@ private fun HabitListContent(
     onRetiredHabits: () -> Unit,
     onRecordProgress: (Long) -> Unit,
     onReviewHabit: (Long) -> Unit,
+    onRetireHabit: (Long) -> Unit,
+    onUndoRetirement: (Long) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -305,15 +316,20 @@ private fun HabitListContent(
     ) {
         item(key = "points") { PointsCard(state.points) }
         items(state.habits, key = { "habit-${it.habitId}" }) { habit ->
-            HabitCard(habit, timeDisplay, onRecordProgress, onReviewHabit)
+            HabitCard(habit, timeDisplay, onRecordProgress, onReviewHabit, onRetireHabit)
         }
         items(state.pendingRetirements, key = { "pending-${it.habitId}" }) { pending ->
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Text(
-                    stringResource(R.string.habit_pending_retirement, pending.name),
-                    Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.habit_pending_retirement, pending.name), style = MaterialTheme.typography.titleMedium)
+                    val seconds = pending.secondsRemaining.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+                    Text(pluralStringResource(R.plurals.retire_seconds_remaining, seconds, seconds), style = MaterialTheme.typography.bodyMedium)
+                    if (pending.undoFailed) Text(stringResource(R.string.retire_undo_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+                    val label = stringResource(R.string.retire_undo_for, pending.name)
+                    FilledTonalButton(onClick = { onUndoRetirement(pending.habitId) }, modifier = Modifier.semantics { contentDescription = label }) {
+                        Text(stringResource(R.string.retire_undo))
+                    }
+                }
             }
         }
         item(key = "retired") { TextButton(onClick = onRetiredHabits) { Text(stringResource(R.string.overview_retired_habits)) } }
@@ -327,6 +343,7 @@ private fun HabitCard(
     timeDisplay: TimeDisplay,
     onRecordProgress: (Long) -> Unit,
     onReviewHabit: (Long) -> Unit,
+    onRetireHabit: (Long) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     Card(
@@ -357,7 +374,7 @@ private fun HabitCard(
                     Text(text, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (LocalDensity.current.fontScale >= 2f) 1 else Int.MAX_VALUE) {
                 if (habit.canRecordProgress) {
                     val record = stringResource(R.string.overview_record_progress_for, habit.name)
                     FilledTonalButton(
@@ -370,6 +387,10 @@ private fun HabitCard(
                     onClick = { onReviewHabit(habit.habitId) },
                     modifier = Modifier.semantics { contentDescription = review },
                 ) { Text(stringResource(R.string.overview_review_habit)) }
+                val retire = stringResource(R.string.retire_action_for, habit.name)
+                TextButton(onClick = { onRetireHabit(habit.habitId) }, modifier = Modifier.semantics { contentDescription = retire }) {
+                    Text(stringResource(R.string.retire_action), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

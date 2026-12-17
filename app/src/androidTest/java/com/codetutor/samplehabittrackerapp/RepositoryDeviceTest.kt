@@ -5,6 +5,15 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import com.codetutor.samplehabittrackerapp.domain.model.Frequency
+import com.codetutor.samplehabittrackerapp.domain.repository.CreateHabitResult
+import com.codetutor.samplehabittrackerapp.domain.rules.RawHabitInput
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -50,6 +59,29 @@ class RepositoryDeviceTest {
         record()
     }
 
+    @Test fun undoAndExpiryRaceAtDeadline() = runBlocking {
+        val created = fx.repository.createHabit(RawHabitInput("Meditation", "minutes", "10", Frequency.DAILY, 0), Locale.US) as CreateHabitResult.Created
+        fx.repository.confirmRetirement(created.habitId)
+        fx.clock.instant = fx.clock.instant.plusMillis(10_000)
+        val other = RepositoryFixture(context, fileName, fx.clock)
+        try {
+            coroutineScope {
+                val undo = async(Dispatchers.IO) { fx.repository.undoRetirement(created.habitId) }
+                val expiry = async(Dispatchers.IO) { other.repository.reconcile() }
+                assertFalse(undo.await())
+                expiry.await()
+            }
+            assertEquals(listOf("RETIRED"), fx.strings("SELECT status FROM habits"))
+            assertEquals(listOf("CANCELLED"), fx.strings("SELECT status FROM occurrences"))
+        } finally { other.close() }
+        record()
+        Unit
+    }
+
+    @Test fun retirementSuppressesOnlyOwnUnsentEvents() = run(RepositoryScenarios::retirementSuppressesOnlyOwnUnsentEvents)
+    @Test fun retirementConfirmAndUndo() = run(RepositoryScenarios::retirementConfirmAndUndo)
+    @Test fun retirementLateUndoSettles() = run(RepositoryScenarios::retirementLateUndoSettles)
+    @Test fun undoAfterPeriodEndFinalizesOnce() = run(RepositoryScenarios::undoAfterPeriodEndFinalizesOnce)
     @Test fun createsDailyHabitAndOpensItsFirstPeriod() = run(RepositoryScenarios::createsDailyHabitAndOpensItsFirstPeriod)
     @Test fun reconcileIsIdempotent() = run(RepositoryScenarios::reconcileIsIdempotent)
     @Test fun rejectsInvalidAndDuplicateInputWithoutSaving() = run(RepositoryScenarios::rejectsInvalidAndDuplicateInputWithoutSaving)

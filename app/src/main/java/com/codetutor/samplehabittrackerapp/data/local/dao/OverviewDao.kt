@@ -12,6 +12,7 @@ data class OverviewRows(
     val habits: List<HabitEntity>,
     val occurrences: List<OccurrenceEntity>,
     val habitIdsWithBadge: Set<Long>,
+    val retiredCount: Int,
 )
 
 @Dao
@@ -28,6 +29,9 @@ abstract class OverviewDao {
     )
     abstract suspend fun occurrencesOfNonRetiredHabits(): List<OccurrenceEntity>
 
+    @Query("SELECT COUNT(*) FROM habits WHERE status = 'RETIRED'")
+    abstract suspend fun retiredCount(): Int
+
     @Query("SELECT habitId FROM badges")
     abstract suspend fun badgeHabitIds(): List<Long>
 
@@ -37,5 +41,6 @@ abstract class OverviewDao {
         habits = nonRetiredHabits(),
         occurrences = occurrencesOfNonRetiredHabits(),
         habitIdsWithBadge = badgeHabitIds().toSet(),
+        retiredCount = retiredCount(),
     )
 }

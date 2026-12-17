@@ -22,6 +22,10 @@ mockups are saved beside these files.
 - [m3-mockup-s1-s2.html](../exports/m3-mockup-s1-s2.html): source of that render.
 - [m3-mockup-s112.png](../exports/m3-mockup-s112.png) and [its source](../exports/m3-mockup-s112.html): S112,
   approved with the empty habit review plan.
+- [m3-mockup-s76-s80-retire.png](../exports/m3-mockup-s76-s80-retire.png) and
+  [its source](../exports/m3-mockup-s76-s80-retire.html): S76, S77, S78 (light and dark), S80 and S76 at 200% font,
+  approved with the [retire with Undo plan](../../implementation/retire-undo-plan.md) on 2026-12-16. It overrides
+  the S76 sketch: Retire habit is the last action inside the habit card, not a separate button under it.
 - [sketch-S1-overview-empty.png](../exports/sketch-S1-overview-empty.png) and
   [sketch-S2-create-habit-daily.png](../exports/sketch-S2-create-habit-daily.png): the original
   hand-drawn pages.

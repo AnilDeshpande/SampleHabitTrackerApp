@@ -8,6 +8,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.codetutor.samplehabittrackerapp.R
@@ -15,6 +16,7 @@ import com.codetutor.samplehabittrackerapp.feature.habitform.HabitFormRoute
 import com.codetutor.samplehabittrackerapp.feature.overview.OverviewRoute
 import com.codetutor.samplehabittrackerapp.feature.placeholder.PlaceholderScreen
 import com.codetutor.samplehabittrackerapp.feature.review.HabitReviewRoute
+import com.codetutor.samplehabittrackerapp.feature.retirement.RetireHabitRoute
 
 /**
  * The whole navigation graph (LLD route register). Overview and Create habit are real screens; the
@@ -37,6 +39,7 @@ fun HabitTrackerNavHost(
                 onRetiredHabits = { navController.navigate(Routes.RETIRED_HABITS) },
                 onRecordProgress = { navController.navigate(Routes.recordProgress(it)) },
                 onReviewHabit = { navController.navigate(Routes.habitReview(it)) },
+                onRetireHabit = { navController.navigate(Routes.retirementConfirm(it)) },
             )
         }
         composable(Routes.CREATE_HABIT) {
@@ -69,8 +72,8 @@ fun HabitTrackerNavHost(
         composable(Routes.HABIT_REVIEW, habitIdArgument) {
             HabitReviewRoute(onBack = back, onRecordProgress = { navController.navigate(Routes.recordProgress(it)) })
         }
-        composable(Routes.RETIREMENT_CONFIRM, habitIdArgument) {
-            PlaceholderScreen(stringResource(R.string.placeholder_retirement), back)
+        dialog(Routes.RETIREMENT_CONFIRM, habitIdArgument) {
+            RetireHabitRoute(onClose = back)
         }
         composable(Routes.RETIRED_HABITS) {
             PlaceholderScreen(stringResource(R.string.placeholder_retired_habits), back)

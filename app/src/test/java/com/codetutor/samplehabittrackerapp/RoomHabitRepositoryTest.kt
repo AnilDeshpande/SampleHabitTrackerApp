@@ -22,6 +22,10 @@ class RoomHabitRepositoryTest {
     @Before fun setUp() { fx = RepositoryFixture(ApplicationProvider.getApplicationContext()) }
     @After fun tearDown() { fx.close() }
 
+    @Test fun retirementSuppressesOnlyOwnUnsentEvents() = runBlocking { RepositoryScenarios.retirementSuppressesOnlyOwnUnsentEvents(fx) }
+    @Test fun retirementConfirmAndUndo() = runBlocking { RepositoryScenarios.retirementConfirmAndUndo(fx) }
+    @Test fun retirementLateUndoSettles() = runBlocking { RepositoryScenarios.retirementLateUndoSettles(fx) }
+    @Test fun undoAfterPeriodEndFinalizesOnce() = runBlocking { RepositoryScenarios.undoAfterPeriodEndFinalizesOnce(fx) }
     @Test fun createsDailyHabitAndOpensItsFirstPeriod() = runBlocking { RepositoryScenarios.createsDailyHabitAndOpensItsFirstPeriod(fx) }
     @Test fun reconcileIsIdempotent() = runBlocking { RepositoryScenarios.reconcileIsIdempotent(fx) }
     @Test fun rejectsInvalidAndDuplicateInputWithoutSaving() = runBlocking { RepositoryScenarios.rejectsInvalidAndDuplicateInputWithoutSaving(fx) }
